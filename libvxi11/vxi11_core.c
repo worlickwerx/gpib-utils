@@ -194,11 +194,19 @@ vxi11_device_read(CLIENT *core, long lid, long flags,
     if ((r = device_read_1(&p, core))) {
         if (reasonp)
             *reasonp = r->reason;
-        if (data_lenp)
-            *data_lenp = r->data.data_len;
-        if (data_val && r->data.data_val)
-            memcpy(data_val, r->data.data_val, r->data.data_len);
         res = r->error;
+        /* Never trust the device to honor requestSize. */
+        if (r->data.data_len > requestSize) {
+            if (data_lenp)
+                *data_lenp = 0;
+            if (res == 0)
+                res = VXI11_ERR_IOERROR;
+        } else {
+            if (data_lenp)
+                *data_lenp = r->data.data_len;
+            if (data_val && r->data.data_val)
+                memcpy(data_val, r->data.data_val, r->data.data_len);
+        }
     }
     if (vxi11_core_debug) {
         fprintf(stderr, "DBG vxi11_device_read (core=%p, lid=%ld, "
