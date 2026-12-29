@@ -510,7 +510,7 @@ vxi11_set_endw(vxi11dev_t v, bool doEndw)
 void vxi11_set_device_debug(bool doDebug)
 {
     vxi11_set_core_debug(doDebug);
-    vxi11_device_debug = 1;
+    vxi11_device_debug = doDebug;
 }
 
 static char *
