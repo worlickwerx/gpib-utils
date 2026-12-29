@@ -220,6 +220,8 @@ vxi11_device_read(CLIENT *core, long lid, long flags,
         else
             fprintf(stderr, "\n");
     }
+    if (r) /* free data allocated by XDR decode */
+        clnt_freeres(core, (xdrproc_t)xdr_Device_ReadResp, (caddr_t)r);
     return res;
 }
 
