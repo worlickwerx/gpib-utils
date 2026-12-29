@@ -260,7 +260,7 @@ vxi11_write(vxi11dev_t v, char *buf, int len)
             if (size == 0)   /* ICS 8064 Rev X0.00 Ver 08.01.22 */
                 size = try;  /*  size = 0 on success, which violates B.6.21 */
 #endif
-            buf -= size;
+            buf += size;
             len -= size;
             tmout -= _timersubms(&t2, &t1);
             if (len > 0 && tmout <= 0)
