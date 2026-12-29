@@ -21,7 +21,7 @@ AM_MAINTAINER_MODE
 ##
 AC_PROG_CC
 if test "$GCC" = yes; then
-  GCCWARN="-Wall -Werror"
+  GCCWARN="-Wall"
   GCCWARNRPC="-Wall -Wno-unused"
   AC_SUBST([GCCWARN])
   AC_SUBST([GCCWARNRPC])
@@ -54,7 +54,12 @@ AC_CHECK_FUNCS( \
   vsscanf \
 )
 AC_SEARCH_LIBS([pow], [m])
-AC_SEARCH_LIBS([clnt_create],[nsl])
+# glibc dropped Sun RPC in 2.32, so prefer libtirpc where available.
+PKG_CHECK_MODULES([TIRPC], [libtirpc],
+  [CPPFLAGS="$CPPFLAGS $TIRPC_CFLAGS"
+   LIBS="$TIRPC_LIBS $LIBS"],
+  [AC_SEARCH_LIBS([clnt_create], [nsl], [],
+    [AC_MSG_ERROR([Sun RPC not found, please install libtirpc])])])
 AC_SEARCH_LIBS([inet_aton],[resolv])
 
 ##

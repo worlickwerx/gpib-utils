@@ -230,7 +230,8 @@ int
 vxi11_write(vxi11dev_t v, char *buf, int len)
 {
     long flags = 0;
-    unsigned long size, try, tmout;
+    unsigned long size, try;
+    long tmout;
     int res = 0, lres;
     struct timeval t1, t2;
 
@@ -260,7 +261,7 @@ vxi11_write(vxi11dev_t v, char *buf, int len)
             if (size == 0)   /* ICS 8064 Rev X0.00 Ver 08.01.22 */
                 size = try;  /*  size = 0 on success, which violates B.6.21 */
 #endif
-            buf -= size;
+            buf += size;
             len -= size;
             tmout -= _timersubms(&t2, &t1);
             if (len > 0 && tmout <= 0)
@@ -289,7 +290,7 @@ vxi11_read(vxi11dev_t v, char *buf, int len, int *numreadp)
 {
     int lres, res = 0;
     struct timeval t1, t2;
-    unsigned long tmout;
+    long tmout;
     char *data;
     int try;
     long flags = 0;
@@ -318,7 +319,7 @@ vxi11_read(vxi11dev_t v, char *buf, int len, int *numreadp)
             len -= try;
             buf += try;
             tmout -= _timersubms(&t2, &t1);
-            if (len > 0 && tmout <= 0)
+            if (len > 0 && reason == 0 && tmout <= 0)
                 res = VXI11_ERR_IOTIMEOUT;
         }
     }
@@ -509,7 +510,7 @@ vxi11_set_endw(vxi11dev_t v, bool doEndw)
 void vxi11_set_device_debug(bool doDebug)
 {
     vxi11_set_core_debug(doDebug);
-    vxi11_device_debug = 1;
+    vxi11_device_debug = doDebug;
 }
 
 static char *
