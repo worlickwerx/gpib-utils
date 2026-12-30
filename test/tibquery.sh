@@ -66,7 +66,9 @@ is "configured instruments are listed" "1" \
 out=$($IBQUERY nosuch '*IDN?' 2>&1); rc=$?
 is "unknown instrument fails" \
 	"1:No instrument named nosuch is configured" "$rc:$out"
-$IBQUERY baddev '*IDN?' >/dev/null 2>&1; rc=$?
-is "unreachable instrument fails" "1" "$rc"
+out=$($IBQUERY baddev '*IDN?' 2>&1); rc=$?
+is "unreachable instrument fails" \
+"1:ibquery (127.0.0.1:nosuch): no device
+Could not initialize baddev at 127.0.0.1:nosuch" "$rc:$out"
 
 finish
