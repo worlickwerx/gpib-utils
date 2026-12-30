@@ -1,7 +1,7 @@
 AM_CFLAGS = @GCCWARN@
 
 AM_CPPFLAGS = \
-	-I$(top_srcdir)
+	-I$(top_srcdir) \
 	@GPIB_CPPFLAGS@
 
 noinst_LTLIBRARIES = libinst.la
