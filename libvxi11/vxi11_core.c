@@ -56,7 +56,7 @@ vxi11_open_core_channel(char *host, CLIENT **corep)
     CLIENT *core;
     int res = VXI11_CORE_CREATE;
 
-    core = clnt_create_cached(host, DEVICE_CORE, DEVICE_CORE_VERSION, "tcp");
+    core = clnt_create_cached(host, DEVICE_CORE, DEVICE_CORE_VERSION);
     if (core) {
         if (corep)
             *corep = core;

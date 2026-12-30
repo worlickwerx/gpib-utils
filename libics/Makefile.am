@@ -1,5 +1,7 @@
 AM_CFLAGS =  @GCCWARNRPC@
 
+AM_CPPFLAGS = -I$(top_srcdir)
+
 noinst_LTLIBRARIES = libics.la
 
 libics_la_SOURCES = \

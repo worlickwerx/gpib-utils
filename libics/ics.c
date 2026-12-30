@@ -32,6 +32,7 @@
 
 #include <assert.h>
 
+#include "libvxi11/rpccache.h"
 #include "ics8000.h"
 #include "ics.h"
 
@@ -588,7 +589,7 @@ ics_init (char *host, ics_t *icsp)
     new->ics_magic = ICS_MAGIC;
     *icsp = new;
 
-    new->ics_clnt = clnt_create(host, ICSCONFIG, ICSCONFIG_VERSION, "tcp");
+    new->ics_clnt = clnt_create_simple(host, ICSCONFIG, ICSCONFIG_VERSION);
     if (new->ics_clnt == NULL)
         return ICS_ERROR_CREATE;
     return 0;
