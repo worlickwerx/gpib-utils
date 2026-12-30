@@ -34,7 +34,10 @@
 #include <arpa/inet.h>
 #define PORTMAP /* needed for clnttcp_create() proto on solaris 11 */
 #include <rpc/rpc.h>
+#include <rpc/pmap_prot.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <string.h>
 #include <ctype.h>
 #include <stdint.h>
@@ -51,7 +54,6 @@ struct clnt_cache_struct {
     union { 
         struct clnt_create_parms {
             char host[MAXHOSTNAMELEN];
-            char proto[MAXHOSTNAMELEN];
             u_long prog;
             u_long vers;
         } c;
@@ -70,8 +72,128 @@ struct clnt_cache_struct {
 };
 static struct clnt_cache_struct *clnt_cache = NULL;
 
+/* Limits on finding and connecting to a server (seconds) */
+#define LOOKUP_RETRY        1
+#define LOOKUP_TIMEOUT      5
+#define CONNECT_TIMEOUT     10
+
+/* Look up the TCP port for prog, vers.  addr->sin_port is overwritten.
+ * Return 0 on failure with rpc_createerr set.
+ */
+static u_short
+_lookup_port(struct sockaddr_in *addr, u_long prog, u_long vers)
+{
+    struct timeval retry = { LOOKUP_RETRY, 0 };
+    struct timeval timeout = { LOOKUP_TIMEOUT, 0 };
+    struct pmap parms;
+    u_short port = 0;
+    int sock = RPC_ANYSOCK;
+    CLIENT *clnt;
+    enum clnt_stat stat;
+
+    addr->sin_port = htons(PMAPPORT);
+    if (!(clnt = clntudp_create(addr, PMAPPROG, PMAPVERS, retry, &sock)))
+        return 0;
+    parms.pm_prog = prog;
+    parms.pm_vers = vers;
+    parms.pm_prot = IPPROTO_TCP;
+    parms.pm_port = 0;
+    stat = clnt_call(clnt, PMAPPROC_GETPORT, (xdrproc_t)xdr_pmap,
+                     (caddr_t)&parms, (xdrproc_t)xdr_u_short,
+                     (caddr_t)&port, timeout);
+    if (stat != RPC_SUCCESS) {
+        rpc_createerr.cf_stat = RPC_PMAPFAILURE;
+        clnt_geterr(clnt, &rpc_createerr.cf_error);
+        port = 0;
+    } else if (port == 0)
+        rpc_createerr.cf_stat = RPC_PROGNOTREGISTERED;
+    clnt_destroy(clnt);
+    return port;
+}
+
+/* Connect to addr with a timeout.
+ * Return -1 on failure with rpc_createerr set.
+ */
+static int
+_connect_timed(struct sockaddr_in *addr)
+{
+    struct pollfd pfd;
+    int fd, flags, n;
+    int err = 0;
+    socklen_t len = sizeof(err);
+
+    if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0)
+        goto syserr;
+    if ((flags = fcntl(fd, F_GETFL)) < 0
+            || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+        goto syserr;
+    if (connect(fd, (struct sockaddr *)addr, sizeof(*addr)) < 0) {
+        if (errno != EINPROGRESS)
+            goto syserr;
+        pfd.fd = fd;
+        pfd.events = POLLOUT;
+        while ((n = poll(&pfd, 1, CONNECT_TIMEOUT * 1000)) < 0
+                && errno == EINTR)
+            ;
+        if (n < 0)
+            goto syserr;
+        if (n == 0) {
+            errno = ETIMEDOUT;
+            goto syserr;
+        }
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) < 0)
+            goto syserr;
+        if (err != 0) {
+            errno = err;
+            goto syserr;
+        }
+    }
+    if (fcntl(fd, F_SETFL, flags) < 0)
+        goto syserr;
+    return fd;
+syserr:
+    rpc_createerr.cf_stat = RPC_SYSTEMERROR;
+    rpc_createerr.cf_error.re_errno = errno;
+    if (fd >= 0)
+        close(fd);
+    return -1;
+}
+
 CLIENT *
-clnt_create_cached(char *host, u_long prog, u_long vers, char *proto)
+clnt_create_simple(char *host, u_long prog, u_long vers)
+{
+    struct addrinfo hints, *res;
+    struct sockaddr_in addr;
+    CLIENT *clnt;
+    u_short port;
+    int fd;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, NULL, &hints, &res) != 0) {
+        rpc_createerr.cf_stat = RPC_UNKNOWNHOST;
+        return NULL;
+    }
+    memcpy(&addr, res->ai_addr, sizeof(addr));
+    freeaddrinfo(res);
+
+    if ((port = _lookup_port(&addr, prog, vers)) == 0)
+        return NULL;
+    addr.sin_port = htons(port);
+    if ((fd = _connect_timed(&addr)) < 0)
+        return NULL;
+    if (!(clnt = clnttcp_create(&addr, prog, vers, &fd, 0, 0))) {
+        close(fd);
+        return NULL;
+    }
+    /* clnt_destroy() should close fd */
+    clnt_control(clnt, CLSET_FD_CLOSE, NULL);
+    return clnt;
+}
+
+CLIENT *
+clnt_create_cached(char *host, u_long prog, u_long vers)
 {
     CLIENT *clnt;
     struct clnt_cache_struct *cp, *new;
@@ -80,7 +202,6 @@ clnt_create_cached(char *host, u_long prog, u_long vers, char *proto)
         assert(cp->magic == CLNT_CACHE_MAGIC);
         if (cp->type == CLNT_CREATE
                 && !strcmp(cp->u.c.host, host) 
-                && !strcmp(cp->u.c.proto, proto) 
                 && cp->u.c.prog == prog && cp->u.c.vers == vers) {
             cp->usecount++;
             if (rpccache_debug)
@@ -89,14 +210,12 @@ clnt_create_cached(char *host, u_long prog, u_long vers, char *proto)
             return cp->clnt;
         }
     }
-    if ((clnt = clnt_create(host, prog, vers, proto))) {
+    if ((clnt = clnt_create_simple(host, prog, vers))) {
         if ((new = malloc(sizeof(struct clnt_cache_struct)))) {
             new->magic = CLNT_CACHE_MAGIC;
             new->type = CLNT_CREATE;
             strncpy(new->u.c.host, host, MAXHOSTNAMELEN);
             new->u.c.host[MAXHOSTNAMELEN - 1] = '\0';
-            strncpy(new->u.c.proto, proto, MAXHOSTNAMELEN);
-            new->u.c.proto[MAXHOSTNAMELEN - 1] = '\0';
             new->u.c.prog = prog;
             new->u.c.vers = vers;
             new->clnt = clnt;
