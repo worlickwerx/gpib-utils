@@ -93,6 +93,12 @@ static struct device devtab[] = {
     /* HP 3488A switch/control unit with 44470 in slot 1 and 44472 in slot 3 */
     { .name = "hp3488",    .max_recv = 1024,
       .command = hp3488_command, .status = hp3488_status },
+    /* instruments on the fake GPIB bus, see fakegpib.c */
+    { .name = "gpib0,9",   .max_recv = 1024,
+      .command = hp3488_command, .status = hp3488_status },
+    { .name = "gpib0,15",  .max_recv = 1024 },
+    { .name = "gpib0,16,3", .max_recv = 1024 },
+    { .name = "gpib0,17",  .max_recv = 1024, .read_error = VXI11_ERR_ABORT },
     { .name = NULL },
 };
 

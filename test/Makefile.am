@@ -26,11 +26,23 @@ TESTS = \
 	tibquery.sh \
 	thp3488.sh
 
-dist_check_SCRIPTS = tics8064.sh ticsconfig.sh tibquery.sh thp3488.sh
+dist_check_SCRIPTS = \
+	tics8064.sh \
+	ticsconfig.sh \
+	tibquery.sh \
+	thp3488.sh \
+	tgpib.sh \
+	thp3488gpib.sh
 
 EXTRA_DIST = tap.sh
 
 check_PROGRAMS = thello fakedev tvxi11 tnumlist.t
+
+# fakegpib is a fake linux-gpib library that these tests load with LD_PRELOAD.
+if HAVE_LINUX_GPIB
+TESTS += tgpib.sh thp3488gpib.sh
+check_LTLIBRARIES = fakegpib.la
+endif
 
 LDADD = \
 	$(top_builddir)/libvxi11/libvxi11.la
@@ -48,3 +60,9 @@ tvxi11_SOURCES = tvxi11.c
 
 tnumlist_t_SOURCES = tnumlist.c
 tnumlist_t_LDADD = $(top_builddir)/libutil/libutil.la
+
+# -rpath is needed to build a shared library that isn't installed
+fakegpib_la_SOURCES = fakegpib.c
+fakegpib_la_CPPFLAGS = $(AM_CPPFLAGS) @GPIB_CPPFLAGS@
+fakegpib_la_LDFLAGS = -module -avoid-version -shared -rpath /nowhere
+fakegpib_la_LIBADD = $(top_builddir)/libvxi11/libvxi11.la
