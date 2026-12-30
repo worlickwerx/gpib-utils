@@ -654,7 +654,6 @@ inst_set_eos(struct instrument *gd, int c)
 static void
 _ibtmo(struct instrument *gd, double sec)
 {
-    char *str;
     int val = T1000s;
 
     if (sec < 0 || sec > 1000) {
@@ -663,41 +662,41 @@ _ibtmo(struct instrument *gd, double sec)
         exit(1);
     }
     if (sec == 0) {
-        val =  TNONE;   str = "TNONE";
+        val = TNONE;
     } else if (sec <= 0.00001) {
-        val =  T10us;   str = "T10us";
+        val = T10us;
     } else if (sec <= 0.00003) {
-        val =  T30us;   str = "T30us";
+        val = T30us;
     } else if (sec <= 0.00010) {
-        val =  T100us;  str = "T100us";
+        val = T100us;
     } else if (sec <= 0.00030) {
-        val =  T300us;  str = "T300us";
+        val = T300us;
     } else if (sec <= 0.00100) {
-        val =  T1ms;    str = "T1ms";
+        val = T1ms;
     } else if (sec <= 0.00300) {
-        val =  T3ms;    str = "T3ms";
+        val = T3ms;
     } else if (sec <= 0.01000) {
-        val =  T10ms;   str = "T10ms";
+        val = T10ms;
     } else if (sec <= 0.03000) {
-        val =  T30ms;   str = "T30ms";
+        val = T30ms;
     } else if (sec <= 0.10000) {
-        val =  T100ms;  str = "T100ms";
+        val = T100ms;
     } else if (sec <= 0.30000) {
-        val =  T300ms;  str = "T300ms";
+        val = T300ms;
     } else if (sec <= 1.00000) {
-        val =  T1s;     str = "T1s";
+        val = T1s;
     } else if (sec <= 3.00000) {
-        val =  T3s;     str = "T3s";
+        val = T3s;
     } else if (sec <= 10.00000) {
-        val =  T10s;    str = "T10s";
+        val = T10s;
     } else if (sec <= 30.00000) {
-        val =  T30s;    str = "T30s";
+        val = T30s;
     } else if (sec <= 100.00000) {
-        val =  T100s;   str = "T100s";
+        val = T100s;
     } else if (sec <= 300.00000) {
-        val =  T300s;   str = "T300s";
+        val = T300s;
     } else if (sec <= 1000.00000) {
-        val =  T1000s;  str = "T1000s";
+        val = T1000s;
     }
     ibtmo(gd->d, val);
     if ((ibsta & ERR)) {

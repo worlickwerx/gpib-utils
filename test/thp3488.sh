@@ -6,10 +6,11 @@
 . ${srcdir:-.}/tap.sh
 
 HP3488=${HP3488:-../src/hp3488}
+HP3488_ADDRESS=${HP3488_ADDRESS:-127.0.0.1:hp3488}
 
 # Usage: hp3488 [options...]
 hp3488() {
-	$HP3488 -a 127.0.0.1:hp3488 "$@" 2>&1
+	$HP3488 -a $HP3488_ADDRESS "$@" 2>&1
 }
 
 # Print the addresses of closed channels, separated by spaces.

@@ -44,6 +44,7 @@ AC_DEFUN([AC_LINUX_GPIB], [
         AC_SUBST(GPIB_LDFLAGS, [-L$ac_linux_gpib_path/lib])
         AC_SUBST(GPIB_LIBS, [-lgpib])
         AC_DEFINE([HAVE_LINUX_GPIB])
+        ac_have_linux_gpib=yes
         $1
       ], [
         echo ERROR: Could not find usable linux-gpib library.
@@ -58,4 +59,5 @@ AC_DEFUN([AC_LINUX_GPIB], [
     ])
     CPPFLAGS="$saved_CPPFLAGS"
   fi
+  AM_CONDITIONAL([HAVE_LINUX_GPIB], [test "$ac_have_linux_gpib" = yes])
 ])
