@@ -216,7 +216,7 @@ _interpret_status(struct instrument *gd, unsigned char status, char *msg)
     char tmpstr[128];
 
     if ((status & ICS8064_STB_ESR)) {
-        inst_wrtf(gd, "*ESR\n");
+        inst_wrtf(gd, "*ESR?\n");
         inst_rdstr(gd, tmpstr, sizeof(tmpstr));
         esr = strtoul(tmpstr, NULL, 10);
         if ((esr & ICS8064_ESR_QUERY_ERR))
