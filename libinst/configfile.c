@@ -31,14 +31,13 @@
 
 #include "libini/ini.h"
 #include "libutil/util.h"
-#include "liblsd/hash.h"
 
 #include "configfile.h"
 
 #define CF_MAGIC 0xeef0aa32
 struct cf_file {
     int magic;
-    hash_t db;
+    struct cf_instrument *head; /* in config file order */
 };
 
 static int parse_flags (const char *flags, int *fp)
@@ -57,45 +56,44 @@ static int parse_flags (const char *flags, int *fp)
     return 0;
 }
 
-static void cfi_destroy (struct cf_instrument *cfi)
+static struct cf_instrument *cfi_find (struct cf_file *cf, const char *name)
 {
-    if (cfi) {
-        free (cfi);
+    struct cf_instrument *cfi;
+
+    for (cfi = cf->head; cfi != NULL; cfi = cfi->next) {
+        if (!strcmp (cfi->name, name))
+            break;
     }
+    return cfi;
 }
 
+/* Append a new instrument to the list.
+ */
 static struct cf_instrument *cfi_create (struct cf_file *cf, const char *name)
 {
-    int saved_errno;
     struct cf_instrument *cfi = xzmalloc (sizeof (*cfi));
+    struct cf_instrument **cfip = &cf->head;
 
     snprintf (cfi->name, MAX_GPIB_NAME, "%s", name);
-    if (hash_insert (cf->db, cfi->name, cfi) == NULL)
-        goto error;
+    while (*cfip)
+        cfip = &(*cfip)->next;
+    *cfip = cfi;
     return cfi;
-error:
-    saved_errno = errno;
-    cfi_destroy (cfi);
-    errno = saved_errno;
-    return NULL;
 }
-
 
 const struct cf_instrument *cf_lookup (struct cf_file *cf, const char *name)
 {
-    return hash_find (cf->db, name);
+    return cfi_find (cf, name);
 }
 
 static int parse_cb (void *arg, const char *section, const char *name,
                      const char *value)
 {
     struct cf_file *cf = arg;
-    struct cf_instrument *cfi = hash_find (cf->db, section);
+    struct cf_instrument *cfi = cfi_find (cf, section);
 
     if (!cfi)
         cfi = cfi_create (cf, section);
-    if (!cfi)
-        goto error;
     if (!strcmp (name, "address"))
         snprintf (cfi->addr, MAX_GPIB_ADDR, "%s", value);
     else if (!strcmp (name, "manufacturer"))
@@ -116,22 +114,18 @@ error:
     return 0; /* ini error */
 }
 
-static int cfi_list (void *data, const void *key, void *arg)
-{
-    struct cf_instrument *cfi = data;
-    FILE *f = arg;
-    fprintf (f, "%-16s %-30s %s%s%s\n",
-             cfi->name,
-             cfi->addr,
-             cfi->make ? cfi->make : "",
-             cfi->make ? " " : "",
-             cfi->model);
-    return 1;
-}
-
 void cf_list (struct cf_file *cf, FILE *f)
 {
-    hash_for_each (cf->db, (hash_arg_f)cfi_list, f);
+    struct cf_instrument *cfi;
+
+    for (cfi = cf->head; cfi != NULL; cfi = cfi->next) {
+        fprintf (f, "%-16s %-30s %s%s%s\n",
+                 cfi->name,
+                 cfi->addr,
+                 cfi->make,
+                 cfi->make[0] ? " " : "",
+                 cfi->model);
+    }
 }
 
 struct cf_file *cf_create (const char *pathname)
@@ -141,9 +135,6 @@ struct cf_file *cf_create (const char *pathname)
     int rc;
 
     cf->magic = CF_MAGIC;
-    cf->db = hash_create (0, (hash_key_f)hash_key_string,
-                             (hash_cmp_f)strcmp,
-                             (hash_del_f)cfi_destroy);
     rc = ini_parse (pathname, parse_cb, cf);
     if (rc == -1) { /* open error */
         goto error;
@@ -166,8 +157,12 @@ error:
 void cf_destroy (struct cf_file *cf)
 {
     if (cf) {
-        if (cf->db)
-            hash_destroy (cf->db);
+        struct cf_instrument *cfi;
+
+        while ((cfi = cf->head)) {
+            cf->head = cfi->next;
+            free (cfi);
+        }
         cf->magic = ~CF_MAGIC;
         free (cf);
     }

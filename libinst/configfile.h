@@ -19,6 +19,7 @@ struct cf_instrument {
     char idncmd[MAX_GPIB_IDNCMD];
     char eos;
     int flags;
+    struct cf_instrument *next;
 };
 
 struct cf_file;

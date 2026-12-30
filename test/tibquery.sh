@@ -80,7 +80,7 @@ with_config() {
 	rm -f $conf
 }
 
-out=$(with_config <<EOF | sort
+out=$(with_config <<EOF
 ; comment
 [zebra]
 address=127.0.0.1:inst0
@@ -100,11 +100,11 @@ model=M1
 model=A2
 EOF
 )
-is "listing shows each instrument once with its last settings" \
+is "listing shows each instrument once, in config file order" \
 "$(printf '%-16s %-30s %s\n' \
+	zebra 127.0.0.1:inst0 "Acme Z1" \
 	apple 127.0.0.1:inst1 "Acme A2" \
-	mango 127.0.0.1:inst2 "Acme M1" \
-	zebra 127.0.0.1:inst0 "Acme Z1")" "$out"
+	mango 127.0.0.1:inst2 "Acme M1")" "$out"
 
 out=$(with_config --verbose last read <<EOF
 $(i=0; while test $i -lt 200; do
