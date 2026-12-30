@@ -5,24 +5,10 @@
 #
 # N.B. ics8064 writes its results to stderr.
 
+. ${srcdir:-.}/tap.sh
+
 ICS8064=${ICS8064:-../src/ics8064}
 ADDR=127.0.0.1:ics8064
-
-test_count=0
-fail_count=0
-
-# Usage: is description expected actual
-is() {
-	test_count=$((test_count + 1))
-	if test "$2" = "$3"; then
-		echo "ok $test_count - $1"
-	else
-		echo "not ok $test_count - $1"
-		echo "# expected: $2"
-		echo "#   actual: $3"
-		fail_count=$((fail_count + 1))
-	fi
-}
 
 # Usage: ics8064 [options...]
 ics8064() {
@@ -97,5 +83,4 @@ is "--name fails if name is not in config file" \
 $ICS8064 -a 127.0.0.1:nosuch --query >/dev/null 2>&1; rc=$?
 is "unknown device fails" "1" "$rc"
 
-echo "1..$test_count"
-test $fail_count -eq 0
+finish
