@@ -29,11 +29,6 @@
  */
 char *hvsprintf(const char *fmt, va_list ap);
 
-/* An sprintf-like function that allocates the string on the heap.
- * The caller must Free() the resulting string.
- */
-char *hsprintf(const char *fmt, ...);
-
 /*
  * vi:tabstop=4 shiftwidth=4 expandtab
  */
