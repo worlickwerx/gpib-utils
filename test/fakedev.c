@@ -59,10 +59,13 @@ struct device {
     /* Handle a command and set reply, or leave it empty if there is none.
      * Return 0 on success, -1 on unknown command. */
     int (*command)(char *cmd, char *reply, int len);
+    /* Return status byte, not including the MAV bit. */
+    int (*status)(void);
     long lock_lid;          /* link holding the lock (0=unlocked) */
 };
 
 static int ics8064_command(char *cmd, char *reply, int len);
+static int ics8064_status(void);
 
 static struct device devtab[] = {
     /* well behaved instrument */
@@ -79,9 +82,9 @@ static struct device devtab[] = {
     { .name = "big",       .max_recv = MAXMSG },
     /* reads fail */
     { .name = "readerr",   .max_recv = 1024, .read_error = VXI11_ERR_ABORT },
-    /* ICS 8064 Ethernet-Relay interface (old firmware) */
+    /* ICS 8064 Ethernet-Relay interface */
     { .name = "ics8064",   .max_recv = 1024, .zero_size = 1,
-      .command = ics8064_command },
+      .command = ics8064_command, .status = ics8064_status },
     { .name = NULL },
 };
 
@@ -104,9 +107,23 @@ void device_core_1(struct svc_req *rqstp, SVCXPRT *transp);
 /* defined in ics8000_svc.c */
 void icsconfig_1(struct svc_req *rqstp, SVCXPRT *transp);
 
-/* Relay state is kept until fakedev exits, not just while a link is open.
- * The error reporting registers (ESR, ESE, STB) are not implemented.
+/* Modeled on a real 8064 with firmware version 09.04.21, except that like
+ * version 08.01.22, it reports that zero bytes were written on success.
+ * State is kept until fakedev exits, not just while a link is open.
  */
+static int ics8064_esr; /* event status register */
+static int ics8064_ese; /* event status enable register */
+
+#define ESR_CMD_ERR     0x20
+#define STB_MAV         0x10
+#define STB_ESB         0x20
+
+static int
+ics8064_status(void)
+{
+    return (ics8064_esr & ics8064_ese) ? STB_ESB : 0;
+}
+
 static int
 ics8064_command(char *cmd, char *reply, int len)
 {
@@ -114,11 +131,17 @@ ics8064_command(char *cmd, char *reply, int len)
     int i, n;
 
     if (!strcmp(cmd, "*IDN?"))
-        snprintf(reply, len, "ICS Electronics,8064,0,fakedev\n");
+        snprintf(reply, len, "ICS Electronics, 8064, S/N 000000, "
+                 "Rev 00.02 Ver 09.04.21\n");
     else if (!strcmp(cmd, "*TST?"))
         snprintf(reply, len, "0\n");
+    else if (!strcmp(cmd, "*ESR?")) {
+        snprintf(reply, len, "%d\n", ics8064_esr);
+        ics8064_esr = 0;
+    } else if (!strcmp(cmd, "*CLS"))
+        ics8064_esr = 0;
     else if (sscanf(cmd, "*ESE %d", &n) == 1)
-        ;
+        ics8064_ese = n;
     else if (!strcmp(cmd, "*RST") || !strcmp(cmd, "ROUTE:OPEN:ALL"))
         memset(relay, 0, sizeof(relay));
     else if (sscanf(cmd, "ROUTE:OPEN %d", &n) == 1 && n >= 1 && n <= 16)
@@ -126,14 +149,15 @@ ics8064_command(char *cmd, char *reply, int len)
     else if (sscanf(cmd, "ROUTE:CLOSE %d", &n) == 1 && n >= 1 && n <= 16)
         relay[n - 1] = 1;
     else if (!strcmp(cmd, "ROUTE:CLOSE:STATE?")) {
-        /* This format is what powerman's ics8064.dev expects. */
         for (i = n = 0; i < 16; i++)
-            n += snprintf(reply + n, len - n, "%d%s", relay[i],
-                          i < 15 ? ",  " : "\n");
+            n += snprintf(reply + n, len - n, "  %d%s", relay[i],
+                          i < 15 ? "," : "\n");
     } else if (!strcmp(cmd, "STAT:QUES:COND?")) /* digital inputs */
         snprintf(reply, len, "165\n");
-    else
+    else {
+        ics8064_esr |= ESR_CMD_ERR;
         return -1;
+    }
     return 0;
 }
 
@@ -275,13 +299,9 @@ device_write_1_svc(Device_WriteParms *p, struct svc_req *req)
             char reply[128] = "";
 
             l->msg[strcspn(l->msg, "\r\n")] = '\0';
-            /* A real instrument would accept the write and set an error bit
-             * in its status byte.  Fail the write so tests notice. */
-            if (l->dev->command(l->msg, reply, sizeof(reply)) < 0) {
+            if (l->dev->command(l->msg, reply, sizeof(reply)) < 0)
                 fprintf(stderr, "fakedev: %s: unknown command: %s\n",
                         l->dev->name, l->msg);
-                r.error = VXI11_ERR_IOERROR;
-            }
             _set_reply(l, reply);
         } else if (!strncmp(l->msg, "*IDN?", 5))
             _set_reply(l, IDN_STRING);
@@ -338,9 +358,17 @@ Device_ReadStbResp *
 device_readstb_1_svc(Device_GenericParms *p, struct svc_req *req)
 {
     static Device_ReadStbResp r;
+    struct link *l;
 
-    r.error = _check_link(p->lid, NULL);
-    r.stb = FAKE_STB;
+    memset(&r, 0, sizeof(r));
+    if ((r.error = _check_link(p->lid, &l)) != 0)
+        return &r;
+    if (l->dev->status) {
+        r.stb = l->dev->status();
+        if (l->complete && l->sent < l->len)
+            r.stb |= STB_MAV;
+    } else
+        r.stb = FAKE_STB;
     return &r;
 }
 
