@@ -71,6 +71,62 @@ is "interactive mode exits on EOF" "ibquery> ibquery> " "$out"
 is "configured instruments are listed" "1" \
 	"$($IBQUERY 2>&1 | grep -c '^dut')"
 
+# Usage: with_config [args...]
+# Run ibquery with a different config file, read from stdin.
+with_config() {
+	conf=$(mktemp) || exit 1
+	cat >$conf
+	GPIB_UTILS_CONF=$conf $IBQUERY "$@" 2>&1
+	rm -f $conf
+}
+
+out=$(with_config <<EOF | sort
+; comment
+[zebra]
+address=127.0.0.1:inst0
+manufacturer=Acme
+model=Z1
+flags=reos
+[apple]
+address=127.0.0.1:inst1
+manufacturer=Acme
+model=A1
+[empty]
+[mango]
+address=127.0.0.1:inst2
+manufacturer=Acme
+model=M1
+[apple]
+model=A2
+EOF
+)
+is "listing shows each instrument once with its last settings" \
+"$(printf '%-16s %-30s %s\n' \
+	apple 127.0.0.1:inst1 "Acme A2" \
+	mango 127.0.0.1:inst2 "Acme M1" \
+	zebra 127.0.0.1:inst0 "Acme Z1")" "$out"
+
+out=$(with_config --verbose last read <<EOF
+$(i=0; while test $i -lt 200; do
+	printf '[dev%d]\naddress=127.0.0.1:nosuch%d\n' $i $i
+	i=$((i + 1))
+done)
+[last]
+address=127.0.0.1:inst0
+flags=reos
+EOF
+)
+is "last of many instruments is found" \
+"last: using address 127.0.0.1:inst0
+last: initialized
+last: setting reos flag" "$(echo "$out" | grep '^last:')"
+
+out=$(printf '[dut]\ncolor=red\n' | with_config | head -1)
+is "unknown attribute is an error" \
+	"unknown config file attribute 'color'" "$out"
+out=$(printf '[dut]\nflags=reos,foo\n' | with_config | head -1)
+is "unknown flag is an error" "Unknown flag in config file 'foo'" "$out"
+
 out=$($IBQUERY nosuch '*IDN?' 2>&1); rc=$?
 is "unknown instrument fails" \
 	"1:No instrument named nosuch is configured" "$rc:$out"
