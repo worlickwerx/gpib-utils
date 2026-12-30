@@ -59,12 +59,6 @@ PKG_CHECK_MODULES([TIRPC], [libtirpc],
     [AC_MSG_ERROR([Sun RPC not found, please install libtirpc])])])
 AC_SEARCH_LIBS([inet_aton],[resolv])
 
-##
-# For hash.c, etc.
-##
-AC_DEFINE(WITH_LSD_FATAL_ERROR_FUNC, 1, [Define lsd_fatal_error])
-AC_DEFINE(WITH_LSD_NOMEM_ERROR_FUNC, 1, [Define lsd_fatal_error])
-
 # Whether to install pkg-config files for libvxi11
 AC_PKGCONFIG
 
@@ -76,7 +70,6 @@ AC_CONFIG_FILES( \
   libvxi11/Makefile \
   libvxi11/libvxi11.pc \
   libics/Makefile \
-  liblsd/Makefile \
   libutil/Makefile \
   libinst/Makefile \
   libini/Makefile \

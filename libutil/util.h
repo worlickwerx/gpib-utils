@@ -24,6 +24,7 @@ char *xreadline(char *prompt, char *buf, int buflen);
 
 void *xmalloc(size_t size);
 void *xzmalloc(size_t size);
+void *xrealloc(void *ptr, size_t size);
 char *xstrdup(const char *str);
 
 char *xstrcpyprint(char *str);
