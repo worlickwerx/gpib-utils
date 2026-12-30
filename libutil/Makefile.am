@@ -8,6 +8,4 @@ libutil_la_SOURCES = \
 	hprintf.c \
 	hprintf.h \
 	util.c \
-	util.h \
-	hpcrc.c \
-	hpcrc.h
+	util.h
