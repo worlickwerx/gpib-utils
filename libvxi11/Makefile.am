@@ -2,7 +2,7 @@ AM_CFLAGS = @GCCWARNRPC@
 
 lib_LTLIBRARIES = libvxi11.la
 
-noinst_LTLIBRARIES = libvxi11intr.la
+noinst_LTLIBRARIES = libvxi11intr.la libvxi11svc.la
 
 libvxi11_la_SOURCES = \
 	vxi11_device.c \
@@ -20,6 +20,11 @@ libvxi11intr_la_SOURCES = \
 	vxi11intr_xdr.c \
 	vxi11intr_svc.c \
 	vxi11intr.h
+
+# server stubs, used in test
+libvxi11svc_la_SOURCES = \
+	vxi11_svc.c \
+	vxi11.h
 
 CLEANFILES = \
 	vxi11.h \
