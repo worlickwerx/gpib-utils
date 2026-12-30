@@ -159,15 +159,17 @@ _find_after_colon(char *s)
     return (p ? p + 1 : s);
 }
 
-/* Allow this much more time for an RPC than the device has for I/O, so that
- * the device can report an I/O timeout before the RPC itself times out.
+/* Allow more time for an RPC than the device has for I/O, so that the device
+ * can report an I/O timeout before the RPC itself times out.  The clock in the
+ * ICS 8065 runs 20% slow, so in addition to a fixed amount, add 25%.
  */
 #define RPC_EXTRA_TIMEOUT   3000 /* ms */
 
 static void
 _set_rpc_timeout(vxi11dev_t v)
 {
-    unsigned long timeout = v->vxi11_io_timeout + RPC_EXTRA_TIMEOUT;
+    unsigned long timeout = v->vxi11_io_timeout + v->vxi11_io_timeout / 4
+                          + RPC_EXTRA_TIMEOUT;
     struct timeval tv;
 
     tv.tv_sec = timeout / 1000;
