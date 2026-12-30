@@ -13,6 +13,7 @@ depcomp
 install-sh
 ltmain.sh
 missing
+test-driver
 config.log
 config.status
 config.h
@@ -86,3 +87,6 @@ src/icsconfig
 src/sr620
 test/fakedev
 test/thello
+test/tvxi11
+test/*.log
+test/*.trs
