@@ -66,9 +66,6 @@ libvxi11/vxi11.h
 libvxi11/vxi11_clnt.c
 libvxi11/vxi11_svc.c
 libvxi11/vxi11_xdr.c
-libvxi11/vxi11intr.h
-libvxi11/vxi11intr_svc.c
-libvxi11/vxi11intr_xdr.c
 src/a34401
 src/a6032
 src/dg535
