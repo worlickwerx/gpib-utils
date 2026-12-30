@@ -306,7 +306,7 @@ _factory(ics_t ics, int argc, char **argv)
     int rc;
     if (argc > 0)
         _usage();
-    if ((rc = ics_reload_config(ics)) == 0)
+    if ((rc = ics_reload_factory(ics)) == 0)
         printf("flash reloaded with factory defaults\n");
     else
         fprintf(stderr, "factory: %s\n", ics_strerror (ics, rc));
