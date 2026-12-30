@@ -95,7 +95,7 @@ The valid range is 0 to 30.
 GPIB controller mode, \fIyes\fR or \fIno\fR.
 If enabled, the device will initialize at boot time as the GPIB bus controller.
 .TP
-\fBgpib-ren-mode\fR
+\fBgpib-ren-enable\fR
 If \fIyes\fR, GPIB REN will be asserted at boot time.
 
 .SH SEE ALSO
