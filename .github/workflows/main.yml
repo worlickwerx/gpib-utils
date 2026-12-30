@@ -43,3 +43,33 @@ jobs:
       - run: >
           make distcheck VERBOSE=1
           DISTCHECK_CONFIGURE_FLAGS="${{ matrix.configure_flags }}"
+
+  deb:
+    name: debian packages
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: install git
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # version is derived from git describe
+      - name: install build dependencies
+        run: apt-get build-dep -y ./
+      - name: build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          scripts/debbuild.sh
+      - name: install
+        run: |
+          apt-get install -y ./debbuild/*.deb
+          ibquery
+      - uses: actions/upload-artifact@v7
+        with:
+          name: debs
+          path: debbuild/*.deb
+          retention-days: 14
