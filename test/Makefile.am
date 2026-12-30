@@ -20,9 +20,10 @@ TESTS = \
 	tvxi11 \
 	tics8064.sh \
 	ticsconfig.sh \
-	tibquery.sh
+	tibquery.sh \
+	thp3488.sh
 
-dist_check_SCRIPTS = tics8064.sh ticsconfig.sh tibquery.sh
+dist_check_SCRIPTS = tics8064.sh ticsconfig.sh tibquery.sh thp3488.sh
 
 EXTRA_DIST = tap.sh
 
