@@ -157,7 +157,7 @@ void usage (void)
         "                            model is 44470|44471|44472|44473|44474\n"
         "                                |44475|44476|44477|44478 (0=empty)\n"
         "    -x,--showconfig         list installed cards\n"
-        "    -s,--selftest           execute self test\n"
+        "    -S,--selftest           execute self test\n"
         "    -L,--list               list valid channels\n"
         "    -0,--open [targets]     open contacts for specified channels\n"
         "    -1,--close [targets]    close contacts for specified channels\n"
@@ -294,7 +294,8 @@ main(int argc, char *argv[])
 done:
     if (valid_targets)
         hostlist_destroy(valid_targets);
-    inst_fini(gd);
+    if (gd)
+        inst_fini(gd);
     exit(exit_val);
 }
 
