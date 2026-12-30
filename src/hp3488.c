@@ -177,6 +177,8 @@ main(int argc, char *argv[])
     char *name = NULL;
     char *address = NULL;
 
+    prog = basename (argv[0]);
+
     /* preparse args to get name and slot config settled before doing work */
     while ((c = getopt_long (argc, argv, options, longopts, NULL)) != EOF) {
         switch (c) {

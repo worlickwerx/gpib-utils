@@ -83,6 +83,8 @@ main(int argc, char *argv[])
     const struct cf_instrument *cfi = NULL;
     int verbose = 0;
 
+    prog = basename (argv[0]);
+
     while ((c = GETOPT(argc, argv, options, longopts)) != EOF) {
         switch (c) {
             case 'v':
