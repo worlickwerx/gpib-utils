@@ -7,5 +7,7 @@ libutil_la_SOURCES = \
 	argv.h \
 	hprintf.c \
 	hprintf.h \
+	numlist.c \
+	numlist.h \
 	util.c \
 	util.h
