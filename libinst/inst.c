@@ -1063,7 +1063,7 @@ inst_init(const char *addr, spollfun_t sf, unsigned long retry)
     cpy = xstrdup(addr);
     if (sscanf(addr, "%d:%d,%d", &board, &pad, &sad) == 3)
         gd = _init_gpib(board, pad, 0x60+sad, sf, retry);/* board:pad,sad */
-    if (sscanf(addr, "%d:%d", &board, &pad) == 2)
+    else if (sscanf(addr, "%d:%d", &board, &pad) == 2)
         gd = _init_gpib(board, pad, 0, sf, retry);       /* board:pad */
     else if (sscanf(addr, "%d,%d", &pad, &sad) == 2)
         gd = _init_gpib(0,pad, 0x60+sad, sf, retry);     /* pad,sad */

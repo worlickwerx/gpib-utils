@@ -15,6 +15,14 @@ cat >$GPIB_UTILS_CONF <<EOF
 address=127.0.0.1:inst0
 [baddev]
 address=127.0.0.1:nosuch
+[gpib-pad]
+address=15
+[gpib-pad-sad]
+address=15,3
+[gpib-board-pad]
+address=1:15
+[gpib-board-pad-sad]
+address=1:15,3
 EOF
 
 IDN="gpib-utils,fakedev,0,1.0"
@@ -70,5 +78,22 @@ out=$($IBQUERY baddev '*IDN?' 2>&1); rc=$?
 is "unreachable instrument fails" \
 "1:ibquery (127.0.0.1:nosuch): no device
 Could not initialize baddev at 127.0.0.1:nosuch" "$rc:$out"
+
+# If there is no support for GPIB boards, the error message shows how the
+# address was parsed.
+while read name parsed; do
+	out=$($IBQUERY $name read 2>&1 | grep ibdev)
+	case "$out" in
+	*"no GPIB support"*)
+		is "$name address is parsed correctly" \
+			"ibquery: ibdev($parsed) failed: no GPIB support" "$out"
+		;;
+	esac
+done <<EOF
+gpib-pad 0,15,0x0
+gpib-pad-sad 0,15,0x63
+gpib-board-pad 1,15,0x0
+gpib-board-pad-sad 1,15,0x63
+EOF
 
 finish
