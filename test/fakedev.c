@@ -56,6 +56,7 @@ struct device {
     int zero_size;          /* writes succeed but report size=0 */
     int oversize;           /* reads ignore requestSize */
     int read_error;         /* reads fail with this error */
+    int silent;             /* reads time out after io_timeout */
     /* Handle a command and set reply, or leave it empty if there is none.
      * Return 0 on success, -1 on unknown command. */
     int (*command)(char *cmd, char *reply, int len);
@@ -82,6 +83,8 @@ static struct device devtab[] = {
     { .name = "big",       .max_recv = MAXMSG },
     /* reads fail */
     { .name = "readerr",   .max_recv = 1024, .read_error = VXI11_ERR_ABORT },
+    /* never has anything to say */
+    { .name = "silent",    .max_recv = 1024, .silent = 1 },
     /* ICS 8064 Ethernet-Relay interface */
     { .name = "ics8064",   .max_recv = 1024, .zero_size = 1,
       .command = ics8064_command, .status = ics8064_status },
@@ -325,6 +328,11 @@ device_read_1_svc(Device_ReadParms *p, struct svc_req *req)
         usleep(l->dev->delay_ms * 1000);
     if (l->dev->read_error) {
         r.error = l->dev->read_error;
+        return &r;
+    }
+    if (l->dev->silent) {
+        usleep(p->io_timeout * 1000);
+        r.error = VXI11_ERR_IOTIMEOUT;
         return &r;
     }
     /* A real instrument would wait for io_timeout first */

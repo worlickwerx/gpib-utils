@@ -177,6 +177,24 @@ test_timeout(void)
     xclose(v);
 }
 
+/* The device waits for the I/O timeout to expire before it reports the error,
+ * so the RPC must not time out first.
+ */
+static void
+test_silent(void)
+{
+    vxi11dev_t v = xopen("silent");
+    char buf[64];
+    int n;
+
+    vxi11_set_iotimeout(v, 500);
+    ok_err(v, vxi11_read(v, buf, sizeof(buf), &n), VXI11_ERR_IOTIMEOUT,
+           "silent: I/O timeout is reported by the device");
+    ok_err(v, vxi11_writestr(v, "foo"), 0,
+           "silent: device is usable after timeout");
+    xclose(v);
+}
+
 static void
 test_termchar(void)
 {
@@ -303,6 +321,7 @@ main(int argc, char *argv[])
     test_oversize();
     test_read_error();
     test_timeout();
+    test_silent();
     test_termchar();
     test_generic();
     test_lock();

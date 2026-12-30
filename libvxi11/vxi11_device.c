@@ -159,6 +159,22 @@ _find_after_colon(char *s)
     return (p ? p + 1 : s);
 }
 
+/* Allow this much more time for an RPC than the device has for I/O, so that
+ * the device can report an I/O timeout before the RPC itself times out.
+ */
+#define RPC_EXTRA_TIMEOUT   3000 /* ms */
+
+static void
+_set_rpc_timeout(vxi11dev_t v)
+{
+    unsigned long timeout = v->vxi11_io_timeout + RPC_EXTRA_TIMEOUT;
+    struct timeval tv;
+
+    tv.tv_sec = timeout / 1000;
+    tv.tv_usec = (timeout % 1000) * 1000;
+    clnt_control(v->vxi11_core, CLSET_TIMEOUT, (caddr_t)&tv);
+}
+
 int
 vxi11_open(vxi11dev_t v, char *name, bool doAbort)
 {
@@ -173,6 +189,7 @@ vxi11_open(vxi11dev_t v, char *name, bool doAbort)
     hostname = _find_before_colon(v->vxi11_devname, tmpbuf, sizeof(tmpbuf));
     if ((res = vxi11_open_core_channel(hostname, &v->vxi11_core)) != 0)
         goto err;
+    _set_rpc_timeout(v);
 
     device = _find_after_colon(v->vxi11_devname);
     if ((res = vxi11_create_link(v->vxi11_core, v->vxi11_clientId, 
@@ -469,13 +486,8 @@ vxi11_set_iotimeout(vxi11dev_t v, unsigned long timeout)
 {
     assert(v->vxi11_magic == VXI11_MAGIC);
     v->vxi11_io_timeout = timeout;
-    if (v->vxi11_core != NULL) {
-        struct timeval io_timeout;
-        timerclear(&io_timeout);
-        io_timeout.tv_sec = timeout / 1000;
-        io_timeout.tv_usec = (timeout % 1000) * 1000;
-        clnt_control(v->vxi11_core, CLSET_TIMEOUT, (caddr_t)&io_timeout);
-    }
+    if (v->vxi11_core != NULL)
+        _set_rpc_timeout(v);
 }
 
 void
