@@ -2,13 +2,18 @@ AM_CFLAGS =  @GCCWARNRPC@
 
 AM_CPPFLAGS = -I$(top_srcdir)
 
-noinst_LTLIBRARIES = libics.la
+noinst_LTLIBRARIES = libics.la libicssvc.la
 
 libics_la_SOURCES = \
 	ics.c \
 	ics.h \
 	ics8000_clnt.c \
 	ics8000_xdr.c \
+	ics8000.h
+
+# server stubs, used in test
+libicssvc_la_SOURCES = \
+	ics8000_svc.c \
 	ics8000.h
 
 CLEANFILES = ics8000.h ics8000_xdr.c ics8000_clnt.c ics8000_svc.c

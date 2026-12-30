@@ -15,6 +15,8 @@
  * answered with an identification string.  The ics8064 device implements the
  * commands used by ics8064(1).
  *
+ * An ICS 8065 configuration service is also provided.  See fakeconfig.c.
+ *
  * Not implemented: abort channel, interrupt channel, docmd, lock timeouts.
  */
 
@@ -38,6 +40,7 @@
 #include <rpc/pmap_clnt.h>
 
 #include "vxi11.h"
+#include "ics8000.h"
 
 #define EXIT_SKIP   77
 #define MAXLINKS    16
@@ -97,6 +100,9 @@ static volatile sig_atomic_t interrupted;
 
 /* defined in vxi11_svc.c */
 void device_core_1(struct svc_req *rqstp, SVCXPRT *transp);
+
+/* defined in ics8000_svc.c */
+void icsconfig_1(struct svc_req *rqstp, SVCXPRT *transp);
 
 /* Relay state is kept until fakedev exits, not just while a link is open.
  * The error reporting registers (ESR, ESE, STB) are not implemented.
@@ -469,30 +475,51 @@ _port_in_use(int port)
     return (res == 0);
 }
 
+/* Don't interfere with a real server.  If the registered server is gone,
+ * assume it was a fakedev that was killed, and clean up after it.
+ */
 static void
-_register_server(void)
+_check_registration(u_long prog, u_long vers)
+{
+    struct sockaddr_in sin;
+    int port;
+
+    _loopback(&sin, 0);
+    if ((port = pmap_getport(&sin, prog, vers, IPPROTO_TCP)) == 0)
+        return;
+    if (_port_in_use(port)) {
+        fprintf(stderr, "fakedev: another VXI-11 server is running\n");
+        exit(EXIT_SKIP);
+    }
+    pmap_unset(prog, vers);
+}
+
+static void
+_register(SVCXPRT *transp, u_long prog, u_long vers,
+          void (*dispatch)(struct svc_req *, SVCXPRT *))
+{
+    if (!svc_register(transp, prog, vers, dispatch, IPPROTO_TCP)) {
+        fprintf(stderr, "fakedev: could not register with rpcbind "
+                "(is there a stale registration owned by another user?)\n");
+        exit(1);
+    }
+}
+
+static void
+_start_server(void)
 {
     struct sockaddr_in sin;
     SVCXPRT *transp;
-    int fd, port;
+    int fd;
 
     /* Is rpcbind running? */
     if (!_port_in_use(PMAPPORT)) {
         fprintf(stderr, "fakedev: rpcbind is not running\n");
         exit(EXIT_SKIP);
     }
-    /* Don't interfere with a real server.  If the registered server is gone,
-     * assume it was a fakedev that was killed, and clean up after it.
-     */
-    _loopback(&sin, 0);
-    port = pmap_getport(&sin, DEVICE_CORE, DEVICE_CORE_VERSION, IPPROTO_TCP);
-    if (port != 0) {
-        if (_port_in_use(port)) {
-            fprintf(stderr, "fakedev: another VXI-11 server is running\n");
-            exit(EXIT_SKIP);
-        }
-        pmap_unset(DEVICE_CORE, DEVICE_CORE_VERSION);
-    }
+    _check_registration(DEVICE_CORE, DEVICE_CORE_VERSION);
+    _check_registration(ICSCONFIG, ICSCONFIG_VERSION);
+
     _loopback(&sin, 0);
     if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0
             || bind(fd, (struct sockaddr *)&sin, sizeof(sin)) < 0
@@ -505,12 +532,9 @@ _register_server(void)
         fprintf(stderr, "fakedev: could not create RPC server\n");
         exit(1);
     }
-    if (!svc_register(transp, DEVICE_CORE, DEVICE_CORE_VERSION,
-                      device_core_1, IPPROTO_TCP)) {
-        fprintf(stderr, "fakedev: could not register with rpcbind "
-                "(is there a stale registration owned by another user?)\n");
-        exit(1);
-    }
+    /* Both services share one port. */
+    _register(transp, DEVICE_CORE, DEVICE_CORE_VERSION, device_core_1);
+    _register(transp, ICSCONFIG, ICSCONFIG_VERSION, icsconfig_1);
 }
 
 static void
@@ -563,7 +587,7 @@ main(int argc, char *argv[])
     signal(SIGTERM, _signal_handler);
     signal(SIGPIPE, SIG_IGN);
 
-    _register_server();
+    _start_server();
 
     if ((pid = fork()) < 0) {
         perror("fakedev: fork");
@@ -579,6 +603,7 @@ main(int argc, char *argv[])
         rc = _serve(pid);
 
     svc_unregister(DEVICE_CORE, DEVICE_CORE_VERSION);
+    svc_unregister(ICSCONFIG, ICSCONFIG_VERSION);
     return rc;
 }
 
