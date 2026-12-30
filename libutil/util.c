@@ -109,6 +109,18 @@ xzmalloc(size_t size)
     return new;
 }
 
+void *
+xrealloc(void *ptr, size_t size)
+{
+    void *new = realloc(ptr, size);
+
+    if (!new) {
+        fprintf(stderr, "%s: out of memory\n", prog);
+        exit(1);
+    }
+    return new;
+}
+
 char *
 xstrdup(const char *str)
 {
@@ -154,26 +166,6 @@ findstr(strtab_t *tab, int num)
         }
     }
     return res;
-}
-
-/*
- * lsd_* functions are needed by hash.c, etc.
- */
-
-void
-lsd_fatal_error(char *file, int line, char *mesg)
-{
-    fprintf(stderr, "%s: fatal error: %s: %s::%d: %s",
-                    prog, mesg, file, line, strerror(errno));
-    exit(1);
-}
-
-void *
-lsd_nomem_error(char *file, int line, char *mesg)
-{
-    fprintf(stderr, "%s: out of memory: %s: %s::%d",
-                    prog, mesg, file, line);
-    exit(1);
 }
 
 /*
