@@ -128,7 +128,10 @@ main(int argc, char *argv[])
         } else for (;;) {
             static char buf[128];
             char **av;
-            xreadline ("ibquery> ", buf, sizeof (buf));
+            if (!xreadline ("ibquery> ", buf, sizeof (buf))) {
+                printf ("\n");
+                break;
+            }
             av = argv_create (buf, "");
             if (!av[0])
                 continue;
