@@ -62,6 +62,7 @@ libics/ics8000_xdr.c
 libvxi11/.libs/
 libvxi11/vxi11.h
 libvxi11/vxi11_clnt.c
+libvxi11/vxi11_svc.c
 libvxi11/vxi11_xdr.c
 libvxi11/vxi11intr.h
 libvxi11/vxi11intr_svc.c
@@ -83,3 +84,5 @@ src/ibquery
 src/ics8064
 src/icsconfig
 src/sr620
+test/fakedev
+test/thello
