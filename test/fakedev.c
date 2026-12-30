@@ -12,8 +12,8 @@
  * client opens, e.g. "127.0.0.1:inst0".  See devtab[] below.
  *
  * Most devices send back the last message received, except that "*IDN?" is
- * answered with an identification string.  The ics8064 device implements the
- * commands used by ics8064(1).
+ * answered with an identification string.  The ics8064 and hp3488 devices
+ * implement the commands used by ics8064(1) and hp3488(1).
  *
  * An ICS 8065 configuration service is also provided.  See fakeconfig.c.
  *
@@ -67,6 +67,8 @@ struct device {
 
 static int ics8064_command(char *cmd, char *reply, int len);
 static int ics8064_status(void);
+static int hp3488_command(char *cmd, char *reply, int len);
+static int hp3488_status(void);
 
 static struct device devtab[] = {
     /* well behaved instrument */
@@ -88,6 +90,9 @@ static struct device devtab[] = {
     /* ICS 8064 Ethernet-Relay interface */
     { .name = "ics8064",   .max_recv = 1024, .zero_size = 1,
       .command = ics8064_command, .status = ics8064_status },
+    /* HP 3488A switch/control unit with 44470 in slot 1 and 44472 in slot 3 */
+    { .name = "hp3488",    .max_recv = 1024,
+      .command = hp3488_command, .status = hp3488_status },
     { .name = NULL },
 };
 
@@ -161,6 +166,41 @@ ics8064_command(char *cmd, char *reply, int len)
         ics8064_esr |= ESR_CMD_ERR;
         return -1;
     }
+    return 0;
+}
+
+/* This is based on what hp3488(1) expects, not on a real instrument.
+ * It does not check that channel addresses are valid for the card.
+ */
+#define HP3488_READY    0x10
+
+static int
+hp3488_status(void)
+{
+    return HP3488_READY;
+}
+
+static int
+hp3488_command(char *cmd, char *reply, int len)
+{
+    static const int card[] = { 0, 44470, 0, 44472, 0, 0 };
+    static int closed[600];
+    int n;
+
+    if (!strcmp(cmd, "ID?"))
+        snprintf(reply, len, "HP3488A\n");
+    else if (sscanf(cmd, "CTYPE %d", &n) == 1 && n >= 1 && n <= 5)
+        snprintf(reply, len, "CARD IN #%d %05d\n", n, card[n]);
+    else if (sscanf(cmd, "VIEW %d", &n) == 1 && n >= 100 && n < 600)
+        snprintf(reply, len, closed[n] ? "CLOSED 0\n" : "OPEN   1\n");
+    else if (sscanf(cmd, "OPEN %d", &n) == 1 && n >= 100 && n < 600)
+        closed[n] = 0;
+    else if (sscanf(cmd, "CLOSE %d", &n) == 1 && n >= 100 && n < 600)
+        closed[n] = 1;
+    else if (!strcmp(cmd, "TEST"))
+        ;
+    else
+        return -1;
     return 0;
 }
 

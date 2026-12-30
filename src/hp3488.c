@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdarg.h>
 #include <errno.h>
 #include <string.h>
@@ -47,7 +48,7 @@
 #include "libinst/inst.h"
 #include "libinst/configfile.h"
 #include "libutil/argv.h"
-#include "liblsd/hostlist.h"
+#include "libutil/numlist.h"
 
 #define INSTRUMENT "hp3488"
 
@@ -118,7 +119,11 @@ typedef struct {
 } modeltab_t;
 
 static modeltab_t modeltab[] = MODELTAB;
-static hostlist_t valid_targets = NULL;
+
+/* Channel addresses are slot*100 + channel.  Slots are numbered 1-5. */
+#define MAX_CADDR   599
+static bool valid_targets[MAX_CADDR + 1];
+static bool have_targets = false;
 static int slot_config[5] = { 0, 0, 0, 0, 0 };
 
 char *prog = "";
@@ -157,7 +162,7 @@ void usage (void)
         "                            model is 44470|44471|44472|44473|44474\n"
         "                                |44475|44476|44477|44478 (0=empty)\n"
         "    -x,--showconfig         list installed cards\n"
-        "    -s,--selftest           execute self test\n"
+        "    -S,--selftest           execute self test\n"
         "    -L,--list               list valid channels\n"
         "    -0,--open [targets]     open contacts for specified channels\n"
         "    -1,--close [targets]    close contacts for specified channels\n"
@@ -183,12 +188,12 @@ main(int argc, char *argv[])
     while ((c = getopt_long (argc, argv, options, longopts, NULL)) != EOF) {
         switch (c) {
             case 'C': /* --config */
-                if (valid_targets) {
+                if (have_targets) {
                     fprintf(stderr, "%s: -C may only be used once\n", prog);
                     exit_val = 1;
                     goto done;
                 }
-                valid_targets = hostlist_create("");
+                have_targets = true;
                 if (_parse_model_config(optarg) == -1) {
                     exit_val = 1;
                     goto done;
@@ -241,8 +246,7 @@ main(int argc, char *argv[])
         inst_set_reos(gd, 1);
     }
 
-    if (need_valid_targets && valid_targets == NULL) {
-        valid_targets = hostlist_create("");
+    if (need_valid_targets && !have_targets) {
         _probe_model_config(gd);
     }
 
@@ -292,9 +296,8 @@ main(int argc, char *argv[])
     }
 
 done:
-    if (valid_targets)
-        hostlist_destroy(valid_targets);
-    inst_fini(gd);
+    if (gd)
+        inst_fini(gd);
     exit(exit_val);
 }
 
@@ -436,6 +439,25 @@ modeltab_find(int model)
     return NULL;
 }
 
+/* Mark channels of the card in slot as valid.
+ */
+static void
+_add_targets(int slot, modeltab_t *cp)
+{
+    char tmpstr[128];
+    int *list;
+    int i;
+
+    if (cp->list) {
+        snprintf(tmpstr, sizeof(tmpstr), "%d%s", slot, cp->list);
+        list = numlist_create(tmpstr, MAX_CADDR);
+        assert(list != NULL);
+        for (i = 0; list[i] != -1; i++)
+            valid_targets[list[i]] = true;
+        free(list);
+    }
+}
+
 /* Set slot config by command line option.
  */
 static int
@@ -443,7 +465,6 @@ _parse_model_config(char *str)
 {
     char *modstr;
     int slot;
-    char tmpstr[128];
     modeltab_t *cp;
     int model;
 
@@ -459,13 +480,9 @@ _parse_model_config(char *str)
             fprintf(stderr, "%s: unknown model: %s\n", prog, modstr);
             return -1;
         }
-        if (cp->list) {
-            sprintf(tmpstr, "%d%s", slot, cp->list);
-            hostlist_push(valid_targets, tmpstr);
-        }
+        _add_targets(slot, cp);
         slot_config[slot - 1] = model;
     }
-    hostlist_sort(valid_targets);
     return 0;
 }
 
@@ -474,7 +491,6 @@ _probe_model_config(struct instrument *gd)
 {
     int slot, model;
     modeltab_t *cp;
-    char tmpstr[128];
 
     for (slot = 1; slot <= 5; slot++) {
         model = _ctype(gd, slot);
@@ -483,29 +499,25 @@ _probe_model_config(struct instrument *gd)
             model = _disambiguate_ctype(gd, slot);
         }
         cp = modeltab_find(model);
-        if (cp->list) {
-            sprintf(tmpstr, "%d%s", slot, cp->list);
-            hostlist_push(valid_targets, tmpstr);
-        }
+        _add_targets(slot, cp);
         slot_config[slot - 1] = model;
     }
-    hostlist_sort(valid_targets);
 }
 
 static void
-query_caddr(struct instrument *gd, char *caddr)
+query_caddr(struct instrument *gd, int caddr)
 {
     char buf[128];
 
-    inst_wrtf(gd, "VIEW %s", caddr);
+    inst_wrtf(gd, "VIEW %d", caddr);
     inst_rdstr(gd, buf, sizeof(buf));
 
     if (!strncmp(buf, "OPEN   1", 8))
-        printf("%s: 0\n", caddr);
+        printf("%d: 0\n", caddr);
     else if (!strncmp(buf, "CLOSED 0", 8))
-        printf("%s: 1\n", caddr);
+        printf("%d: 1\n", caddr);
     else
-        printf("%s: parse error \n", caddr);
+        printf("%d: parse error \n", caddr);
 }
 
 static void
@@ -522,94 +534,87 @@ _show_config(void)
     }
 }
 
-/* For some reason hostlist.c::hostlist_find() is not working for me... */
-static int
-my_hostlist_find(hostlist_t hl, char *key)
+/* Parse a list of channel addresses.  The result is terminated by -1.
+ * Print an error and return NULL if it is not a valid list.
+ */
+static int *
+_parse_targets(char *str)
 {
-    hostlist_iterator_t it;
-    char *str;
-    int res = -1;
+    int *list = numlist_create(str, 999);
 
-    it = hostlist_iterator_create(hl);
-    while ((str = hostlist_next(it))) {
-        if (!strcmp(str, key)) {
-            res = 0;
-            break;
-        }
+    if (!list)
+        fprintf(stderr, "%s: %s: invalid channel address\n", prog, str);
+    return list;
+}
+
+/* Print an error and return false if there is no such channel.
+ */
+static bool
+_check_target(int caddr)
+{
+    if (caddr > MAX_CADDR || !valid_targets[caddr]) {
+        fprintf(stderr, "%s: %d: invalid channel address\n", prog, caddr);
+        return false;
     }
-    hostlist_iterator_destroy(it);
-    return res;
+    return true;
 }
 
 static void
 _query_targets(struct instrument *gd, char *str)
 {
-    hostlist_iterator_t it;
-    hostlist_t hl = NULL;
-    char *caddr;
+    int *list;
+    int i;
 
-    if (str)
-        hl = hostlist_create(str);
-    it = hostlist_iterator_create(hl ? hl : valid_targets);
-    while ((caddr = hostlist_next(it))) {
-        if (my_hostlist_find(valid_targets, caddr) == -1)
-            fprintf(stderr, "%s: %s: invalid channel address\n", prog, caddr);
-        else
-            query_caddr(gd, caddr);
+    if (str) {
+        if (!(list = _parse_targets(str)))
+            return;
+        for (i = 0; list[i] != -1; i++)
+            if (_check_target(list[i]))
+                query_caddr(gd, list[i]);
+        free(list);
+    } else {
+        for (i = 0; i <= MAX_CADDR; i++)
+            if (valid_targets[i])
+                query_caddr(gd, i);
     }
-    hostlist_iterator_destroy(it);
-    if (hl)
-        hostlist_destroy(hl);
 }
 
 static void
 _open_targets(struct instrument *gd, char *str)
 {
-    hostlist_iterator_t it;
-    hostlist_t hl;
-    char *caddr;
+    int *list;
+    int i;
 
-    hl = hostlist_create(str);
-    it = hostlist_iterator_create(hl);
-    while ((caddr = hostlist_next(it))) {
-        if (my_hostlist_find(valid_targets, caddr) == -1)
-            fprintf(stderr, "%s: %s: invalid channel address\n", prog, caddr);
-        else
-            inst_wrtf(gd, "OPEN %s", caddr);
-    }
-    hostlist_iterator_destroy(it);
-    hostlist_destroy(hl);
+    if (!(list = _parse_targets(str)))
+        return;
+    for (i = 0; list[i] != -1; i++)
+        if (_check_target(list[i]))
+            inst_wrtf(gd, "OPEN %d", list[i]);
+    free(list);
 }
 
 static void
 _close_targets(struct instrument *gd, char *str)
 {
-    hostlist_iterator_t it;
-    hostlist_t hl;
-    char *caddr;
+    int *list;
+    int i;
 
-    hl = hostlist_create(str);
-    it = hostlist_iterator_create(hl);
-    while ((caddr = hostlist_next(it))) {
-        if (my_hostlist_find(valid_targets, caddr) == -1)
-            fprintf(stderr, "%s: %s: invalid channel address\n", prog, caddr);
-        else
-            inst_wrtf(gd, "CLOSE %s", caddr);
-    }
-    hostlist_iterator_destroy(it);
-    hostlist_destroy(hl);
+    if (!(list = _parse_targets(str)))
+        return;
+    for (i = 0; list[i] != -1; i++)
+        if (_check_target(list[i]))
+            inst_wrtf(gd, "CLOSE %d", list[i]);
+    free(list);
 }
 
 static void
 _list_targets()
 {
-    hostlist_iterator_t it;
-    char *caddr;
+    int i;
 
-    it = hostlist_iterator_create(valid_targets);
-    while ((caddr = hostlist_next(it)))
-        printf("%s\n", caddr);
-    hostlist_iterator_destroy(it);
+    for (i = 0; i <= MAX_CADDR; i++)
+        if (valid_targets[i])
+            printf("%d\n", i);
 }
 
 /* Run the instrument self test.

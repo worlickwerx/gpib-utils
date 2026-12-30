@@ -60,12 +60,10 @@ PKG_CHECK_MODULES([TIRPC], [libtirpc],
 AC_SEARCH_LIBS([inet_aton],[resolv])
 
 ##
-# For list.c, hostlist.c
+# For hash.c, etc.
 ##
 AC_DEFINE(WITH_LSD_FATAL_ERROR_FUNC, 1, [Define lsd_fatal_error])
 AC_DEFINE(WITH_LSD_NOMEM_ERROR_FUNC, 1, [Define lsd_fatal_error])
-AC_DEFINE(WANT_RECKLESS_HOSTRANGE_EXPANSION, 1, 
-					[Allow reckless hostname expansion])
 
 # Whether to install pkg-config files for libvxi11
 AC_PKGCONFIG

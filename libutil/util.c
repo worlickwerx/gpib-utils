@@ -157,7 +157,7 @@ findstr(strtab_t *tab, int num)
 }
 
 /*
- * lsd_* functions are needed by hash.c, hostlist.c, etc.
+ * lsd_* functions are needed by hash.c, etc.
  */
 
 void
