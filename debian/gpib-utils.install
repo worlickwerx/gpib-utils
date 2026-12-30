@@ -1,0 +1,3 @@
+debian/tmp/etc/gpib-utils.conf
+usr/bin
+usr/share/man

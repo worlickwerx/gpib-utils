@@ -1,1 +1,12 @@
 SUBDIRS = libvxi11 libics libutil libinst libini src man etc test
+
+EXTRA_DIST = scripts/debbuild.sh
+
+# build debian packages in debbuild/ from the working tree
+deb:
+	+@$(top_srcdir)/scripts/debbuild.sh
+
+clean-local:
+	rm -rf debbuild
+
+.PHONY: deb
