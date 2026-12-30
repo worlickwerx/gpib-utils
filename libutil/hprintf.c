@@ -69,18 +69,6 @@ char *hvsprintf(const char *fmt, va_list ap)
     return str;
 }
 
-char *hsprintf(const char *fmt, ...)
-{
-    char *str;
-    va_list ap;
-
-    va_start(ap, fmt);
-    str = hvsprintf(fmt, ap);
-    va_end(ap);
-
-    return str;
-}
-
 /*
  * vi:tabstop=4 shiftwidth=4 expandtab
  */
