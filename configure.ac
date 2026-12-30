@@ -39,7 +39,6 @@ AC_CHECK_HEADERS( \
 ##
 # Checks for typedefs, structures, and compiler characteristics
 ## 
-AC_C_BIGENDIAN
 AC_C_CONST
 
 ##
@@ -51,7 +50,7 @@ AC_CHECK_FUNCS( \
   vsnprintf \
   vsscanf \
 )
-AC_SEARCH_LIBS([pow], [m])
+AC_SEARCH_LIBS([floor], [m])
 # glibc dropped Sun RPC in 2.32, so prefer libtirpc where available.
 PKG_CHECK_MODULES([TIRPC], [libtirpc],
   [CPPFLAGS="$CPPFLAGS $TIRPC_CFLAGS"
