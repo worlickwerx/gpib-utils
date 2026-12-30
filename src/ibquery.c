@@ -128,7 +128,10 @@ main(int argc, char *argv[])
         } else for (;;) {
             static char buf[128];
             char **av;
-            xreadline ("ibquery> ", buf, sizeof (buf));
+            if (!xreadline ("ibquery> ", buf, sizeof (buf))) {
+                printf ("\n");
+                break;
+            }
             av = argv_create (buf, "");
             if (!av[0])
                 continue;
@@ -190,11 +193,13 @@ int command (struct instrument *gd, int ac, char **av)
         if (ac < 2) {
             printf ("status requires a mask argument\n");
         } else {
-            mask = (unsigned char)strtoul(optarg, NULL, 0);
+            mask = (unsigned char)strtoul(av[1], NULL, 0);
             (void)inst_rsp(gd, &status);
             printf("%hhu\n", status);
-            if ((status & mask) != 0)
+            if ((status & mask) != 0) {
+                inst_fini(gd);
                 exit(1);
+            }
         }
         count += 2;
     } else if (!strcmp (av[0], "help")) {

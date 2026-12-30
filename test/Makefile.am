@@ -19,9 +19,10 @@ AM_SH_LOG_FLAGS = $(SHELL)
 TESTS = \
 	tvxi11 \
 	tics8064.sh \
-	ticsconfig.sh
+	ticsconfig.sh \
+	tibquery.sh
 
-dist_check_SCRIPTS = tics8064.sh ticsconfig.sh
+dist_check_SCRIPTS = tics8064.sh ticsconfig.sh tibquery.sh
 
 EXTRA_DIST = tap.sh
 
