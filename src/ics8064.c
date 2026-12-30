@@ -67,7 +67,7 @@ static struct option longopts[] = {
 void usage (void)
 {
     fprintf (stderr, "%s",
-        "    -n,--name           specify instrument name (default 3488a)\n"
+        "    -n,--name           specify instrument name (default ics8064)\n"
         "    -a,--address        specify instrument address\n"
         "    -v,--verbose        set verbose mode\n"
         "    -c,--clear          initialize instrument to default values\n"
@@ -105,6 +105,7 @@ main(int argc, char *argv[])
     int exit_val = 0;
     char *name = INSTRUMENT;
     char *address = NULL;
+    int verbose = 0;
 
     prog = basename (argv[0]);
 
@@ -118,6 +119,9 @@ main(int argc, char *argv[])
                 break;
             case 'a':
                 address = optarg;
+                break;
+            case 'v':
+                verbose = 1;
                 break;
             default:
                 break;
@@ -149,11 +153,14 @@ main(int argc, char *argv[])
         }
     }
 
+    inst_set_verbose (gd, verbose);
+
     optind = 0;
     while ((c = getopt_long (argc, argv, options, longopts, NULL)) != EOF) {
         switch (c) {
             case 'R':
             case 'n':
+            case 'v':
             case 'a':   /* handled above */
                 break;
             case 'l' :  /* --local */

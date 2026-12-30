@@ -6,9 +6,19 @@ AM_CPPFLAGS = \
 
 # Tests run under fakedev, which provides a fake VXI-11 instrument.
 # They are skipped if rpcbind is not running.
+TEST_EXTENSIONS = .sh
 LOG_COMPILER = ./fakedev
+SH_LOG_COMPILER = ./fakedev
+AM_SH_LOG_FLAGS = $(SHELL)
 
-TESTS = tvxi11
+# Only one fakedev can be registered with rpcbind at a time.
+.NOTPARALLEL:
+
+TESTS = \
+	tvxi11 \
+	tics8064.sh
+
+dist_check_SCRIPTS = tics8064.sh
 
 check_PROGRAMS = thello fakedev tvxi11
 

@@ -11,8 +11,9 @@
  * The behavior of the instrument is selected by the device name that the
  * client opens, e.g. "127.0.0.1:inst0".  See devtab[] below.
  *
- * All devices send back the last message received, except that "*IDN?" is
- * answered with an identification string.
+ * Most devices send back the last message received, except that "*IDN?" is
+ * answered with an identification string.  The ics8064 device implements the
+ * commands used by ics8064(1).
  *
  * Not implemented: abort channel, interrupt channel, docmd, lock timeouts.
  */
@@ -52,8 +53,13 @@ struct device {
     int zero_size;          /* writes succeed but report size=0 */
     int oversize;           /* reads ignore requestSize */
     int read_error;         /* reads fail with this error */
+    /* Handle a command and set reply, or leave it empty if there is none.
+     * Return 0 on success, -1 on unknown command. */
+    int (*command)(char *cmd, char *reply, int len);
     long lock_lid;          /* link holding the lock (0=unlocked) */
 };
+
+static int ics8064_command(char *cmd, char *reply, int len);
 
 static struct device devtab[] = {
     /* well behaved instrument */
@@ -70,6 +76,9 @@ static struct device devtab[] = {
     { .name = "big",       .max_recv = MAXMSG },
     /* reads fail */
     { .name = "readerr",   .max_recv = 1024, .read_error = VXI11_ERR_ABORT },
+    /* ICS 8064 Ethernet-Relay interface (old firmware) */
+    { .name = "ics8064",   .max_recv = 1024, .zero_size = 1,
+      .command = ics8064_command },
     { .name = NULL },
 };
 
@@ -89,6 +98,39 @@ static volatile sig_atomic_t interrupted;
 /* defined in vxi11_svc.c */
 void device_core_1(struct svc_req *rqstp, SVCXPRT *transp);
 
+/* Relay state is kept until fakedev exits, not just while a link is open.
+ * The error reporting registers (ESR, ESE, STB) are not implemented.
+ */
+static int
+ics8064_command(char *cmd, char *reply, int len)
+{
+    static int relay[16];
+    int i, n;
+
+    if (!strcmp(cmd, "*IDN?"))
+        snprintf(reply, len, "ICS Electronics,8064,0,fakedev\n");
+    else if (!strcmp(cmd, "*TST?"))
+        snprintf(reply, len, "0\n");
+    else if (sscanf(cmd, "*ESE %d", &n) == 1)
+        ;
+    else if (!strcmp(cmd, "*RST") || !strcmp(cmd, "ROUTE:OPEN:ALL"))
+        memset(relay, 0, sizeof(relay));
+    else if (sscanf(cmd, "ROUTE:OPEN %d", &n) == 1 && n >= 1 && n <= 16)
+        relay[n - 1] = 0;
+    else if (sscanf(cmd, "ROUTE:CLOSE %d", &n) == 1 && n >= 1 && n <= 16)
+        relay[n - 1] = 1;
+    else if (!strcmp(cmd, "ROUTE:CLOSE:STATE?")) {
+        /* This format is what powerman's ics8064.dev expects. */
+        for (i = n = 0; i < 16; i++)
+            n += snprintf(reply + n, len - n, "%d%s", relay[i],
+                          i < 15 ? ",  " : "\n");
+    } else if (!strcmp(cmd, "STAT:QUES:COND?")) /* digital inputs */
+        snprintf(reply, len, "165\n");
+    else
+        return -1;
+    return 0;
+}
+
 static struct link *
 _lookup_link(long lid)
 {
@@ -104,6 +146,17 @@ _reset_msg(struct link *l)
     l->msg = NULL;
     l->len = l->sent = 0;
     l->complete = 0;
+}
+
+/* Replace the message in link with a reply to be read by the client.
+ */
+static void
+_set_reply(struct link *l, const char *reply)
+{
+    _reset_msg(l);
+    if ((l->msg = strdup(reply)))
+        l->len = strlen(l->msg);
+    l->complete = 1;
 }
 
 /* Return 0 if link is valid and device is not locked by another link.
@@ -212,12 +265,20 @@ device_write_1_svc(Device_WriteParms *p, struct svc_req *req)
     l->msg[l->len] = '\0';
     if ((p->flags & VXI11_FLAG_ENDW)) {
         l->complete = 1;
-        if (!strncmp(l->msg, "*IDN?", 5)) {
-            _reset_msg(l);
-            if ((l->msg = strdup(IDN_STRING)))
-                l->len = strlen(l->msg);
-            l->complete = 1;
-        }
+        if (l->dev->command) {
+            char reply[128] = "";
+
+            l->msg[strcspn(l->msg, "\r\n")] = '\0';
+            /* A real instrument would accept the write and set an error bit
+             * in its status byte.  Fail the write so tests notice. */
+            if (l->dev->command(l->msg, reply, sizeof(reply)) < 0) {
+                fprintf(stderr, "fakedev: %s: unknown command: %s\n",
+                        l->dev->name, l->msg);
+                r.error = VXI11_ERR_IOERROR;
+            }
+            _set_reply(l, reply);
+        } else if (!strncmp(l->msg, "*IDN?", 5))
+            _set_reply(l, IDN_STRING);
     }
     r.size = l->dev->zero_size ? 0 : len;
     return &r;
