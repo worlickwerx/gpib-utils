@@ -28,7 +28,7 @@
 #include <string.h>
 
 #include "libutil/util.h"
-#include "liblsd/hostlist.h"
+#include "libutil/numlist.h"
 #include "libutil/argv.h"
 
 #include "libinst/inst.h"
@@ -86,9 +86,8 @@ void usage (void)
 static int _interpret_status(struct instrument *gd, unsigned char status, char *msg);
 static void _clear(struct instrument *gd);
 static void _query_relays(struct instrument *gd);
-static void _open_relays(struct instrument *gd, char *targets);
-static void _close_relays(struct instrument *gd, char *targets);
-static int _validate_targets(char *targets);
+static int _open_relays(struct instrument *gd, char *targets);
+static int _close_relays(struct instrument *gd, char *targets);
 static void _shell(struct instrument *gd);
 static void _get_idn(struct instrument *gd);
 static void _query_digital(struct instrument *gd);
@@ -173,15 +172,11 @@ main(int argc, char *argv[])
                 _get_idn(gd);
                 break;
             case '0' :  /* --open */
-                if (_validate_targets(optarg))
-                    _open_relays(gd, optarg);
-                else
+                if (_open_relays(gd, optarg) < 0)
                     exit_val = 1;
                 break;
             case '1' :  /* --close */
-                if (_validate_targets(optarg))
-                    _close_relays(gd, optarg);
-                else
+                if (_close_relays(gd, optarg) < 0)
                     exit_val = 1;
                 break;
             case 'q' :  /* --query */
@@ -294,66 +289,55 @@ _query_relays(struct instrument *gd)
     fprintf(stderr, "%s: %s\n", prog,tmpstr);
 }
 
-static void
-_open_one_relay(struct instrument *gd, char *relay)
+/* Parse a list of relay numbers.  The result is terminated by -1.
+ * Print an error and return NULL if it is not valid.
+ */
+static int *
+_parse_targets(char *targets)
 {
-    inst_wrtf(gd, "ROUTE:OPEN %s\n", relay);
-}
+    int *relays = numlist_create(targets, 16);
+    int i;
 
-static void
-_open_relays(struct instrument *gd, char *targets)
-{
-    hostlist_t h = hostlist_create(targets);
-    hostlist_iterator_t it = hostlist_iterator_create(h);
-    char *relay;
-
-    while ((relay = hostlist_next(it)))
-        _open_one_relay(gd, relay);
-    hostlist_iterator_destroy(it);
-    hostlist_destroy(h);
-}
-
-static void
-_close_one_relay(struct instrument *gd, char *relay)
-{
-    if (radio)
-        inst_wrtf(gd, "ROUTE:OPEN:ALL\n");
-    inst_wrtf(gd, "ROUTE:CLOSE %s\n", relay);
-}
-
-static void
-_close_relays(struct instrument *gd, char *targets)
-{
-    hostlist_t h = hostlist_create(targets);
-    hostlist_iterator_t it = hostlist_iterator_create(h);
-    char *relay;
-
-    while ((relay = hostlist_next(it)))
-        _close_one_relay(gd, relay);
-    hostlist_iterator_destroy(it);
-    hostlist_destroy(h);
+    for (i = 0; relays && relays[i] != -1; i++) {
+        if (relays[i] == 0) {
+            free(relays);
+            relays = NULL;
+        }
+    }
+    if (!relays)
+        fprintf(stderr, "%s: relays are number 1 - 16\n", prog);
+    return relays;
 }
 
 static int
-_validate_targets(char *targets)
+_open_relays(struct instrument *gd, char *targets)
 {
-    hostlist_t h = hostlist_create(targets);
-    hostlist_iterator_t it = hostlist_iterator_create(h);
-    char *relay, *endptr;
-    int n;
-    int res = 1;
+    int *relays = _parse_targets(targets);
+    int i;
 
-    while ((relay = hostlist_next(it))) {
-        n = strtoul(relay, &endptr, 10);
-        if (*endptr || n < 1 || n > 16) {
-            fprintf(stderr, "%s: relays are number 1 - 16\n", prog);
-            res = 0;
-            break;
-        }
+    if (!relays)
+        return -1;
+    for (i = 0; relays[i] != -1; i++)
+        inst_wrtf(gd, "ROUTE:OPEN %d\n", relays[i]);
+    free(relays);
+    return 0;
+}
+
+static int
+_close_relays(struct instrument *gd, char *targets)
+{
+    int *relays = _parse_targets(targets);
+    int i;
+
+    if (!relays)
+        return -1;
+    for (i = 0; relays[i] != -1; i++) {
+        if (radio)
+            inst_wrtf(gd, "ROUTE:OPEN:ALL\n");
+        inst_wrtf(gd, "ROUTE:CLOSE %d\n", relays[i]);
     }
-    hostlist_iterator_destroy(it);
-    hostlist_destroy(h);
-    return res;
+    free(relays);
+    return 0;
 }
 
 static int
@@ -368,14 +352,14 @@ _docmd(struct instrument *gd, char **av)
         } else if (!strcmp(av[0], "close")) {
             if (!av[1] || av[2])
                 printf("Usage: close relay-list\n");
-            else if (_validate_targets(av[1]))
-                _close_relays(gd, av[1]);
+            else
+                (void)_close_relays(gd, av[1]);
 
         } else if (!strcmp(av[0], "open")) {
             if (!av[1] || av[2])
                 printf("Usage: open relay-list\n");
-            else if (_validate_targets(av[1]))
-                _open_relays(gd, av[1]);
+            else
+                (void)_open_relays(gd, av[1]);
         } else if (!strcmp(av[0], "status")) {
             if (av[1])
                 printf("Usage: status\n");
