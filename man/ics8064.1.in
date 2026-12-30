@@ -23,14 +23,20 @@ the config file.  The default is \fIics8064\fR.
 Set the instrument address.
 See gpib-utils.conf(5) for a description of address formats.
 .TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Show communication with the instrument on standard error.
+.TP
 \fB\-c\fR, \fB\-\-clear\fR
 Clear instrument state.
 .TP
-\fB\-o\fR, \fB\-\-open\fR relay(s)
+\fB\-l\fR, \fB\-\-local\fR
+Return instrument to local operation.
+.TP
+\fB\-0\fR, \fB\-\-open\fR relay(s)
 Open the specified relays.  Relays are numbered 1-16.
 You may use commas and hyphenated ranges to specify multiple relays.
 .TP
-\fB\-c\fR, \fB\-\-close\fR relay(s)
+\fB\-1\fR, \fB\-\-close\fR relay(s)
 Close the specified relays. Relays are numbered 1-16.
 You may use commas and hyphenated ranges to specify multiple relays.
 .TP

@@ -67,7 +67,7 @@ static struct option longopts[] = {
 void usage (void)
 {
     fprintf (stderr, "%s",
-        "    -n,--name           specify instrument name (default 3488a)\n"
+        "    -n,--name           specify instrument name (default ics8064)\n"
         "    -a,--address        specify instrument address\n"
         "    -v,--verbose        set verbose mode\n"
         "    -c,--clear          initialize instrument to default values\n"
