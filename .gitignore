@@ -59,6 +59,7 @@ Makefile
 # project specific
 libics/ics8000.h
 libics/ics8000_clnt.c
+libics/ics8000_svc.c
 libics/ics8000_xdr.c
 libvxi11/.libs/
 libvxi11/vxi11.h

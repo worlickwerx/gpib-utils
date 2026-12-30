@@ -2,7 +2,9 @@ AM_CFLAGS = @GCCWARN@
 
 AM_CPPFLAGS = \
 	-I$(top_srcdir)/libvxi11 \
-	-I$(top_builddir)/libvxi11
+	-I$(top_builddir)/libvxi11 \
+	-I$(top_srcdir)/libics \
+	-I$(top_builddir)/libics
 
 # Tests run under fakedev, which provides a fake VXI-11 instrument.
 # They are skipped if rpcbind is not running.
@@ -16,9 +18,12 @@ AM_SH_LOG_FLAGS = $(SHELL)
 
 TESTS = \
 	tvxi11 \
-	tics8064.sh
+	tics8064.sh \
+	ticsconfig.sh
 
-dist_check_SCRIPTS = tics8064.sh
+dist_check_SCRIPTS = tics8064.sh ticsconfig.sh
+
+EXTRA_DIST = tap.sh
 
 check_PROGRAMS = thello fakedev tvxi11
 
@@ -27,8 +32,10 @@ LDADD = \
 
 thello_SOURCES = thello.c
 
-fakedev_SOURCES = fakedev.c
+fakedev_SOURCES = fakedev.c fakeconfig.c
 fakedev_LDADD = \
+	$(top_builddir)/libics/libicssvc.la \
+	$(top_builddir)/libics/libics.la \
 	$(top_builddir)/libvxi11/libvxi11svc.la \
 	$(LDADD)
 
