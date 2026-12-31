@@ -59,8 +59,6 @@ typedef enum { false=0, true=1 } bool;
 #define VXI11_MAGIC             0x343422aa
 #define VXI11_NOLID             (-1)
 
-static bool vxi11_device_debug = false;
-
 struct vxi11_device_struct {
     int             vxi11_magic;
     char            vxi11_devname[MAXHOSTNAMELEN];
@@ -524,7 +522,6 @@ vxi11_set_endw(vxi11dev_t v, bool doEndw)
 void vxi11_set_device_debug(bool doDebug)
 {
     vxi11_set_core_debug(doDebug);
-    vxi11_device_debug = doDebug;
 }
 
 static char *
