@@ -54,6 +54,7 @@ Makefile
 
 *.diff
 *.swp
+*~
 *.tar.gz
 
 # project specific
