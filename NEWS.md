@@ -1,6 +1,5 @@
-=========================================================================
-gpib-utils-1.5 Release Notes                                   2014-08-21
-=========================================================================
+gpib-utils version 1.5 - 2014-08-21
+-----------------------------------
 
 Moving code from sourceforge to github:
 
@@ -17,9 +16,9 @@ These changes were staged in 2011:
 * New utilities
   - ibquery:  Generic query utility.
 
-=========================================================================
-gpib-utils-1.4 Release Notes                                   2009-02-02 
-=========================================================================
+
+gpib-utils version 1.4 - 2009-02-02
+-----------------------------------
 
 * Added support for new devices:
   - ics8064:  ICS Electronics 8064 Ethernet to Relay interface
@@ -37,12 +36,12 @@ gpib-utils-1.4 Release Notes                                   2009-02-02
 
 * Refactored ICS, VXI-11, and LSD code into (non-installed) libraries.
 
-=========================================================================
-gpib-utils-1.3 Release Notes                                   2007-11-23 
-=========================================================================
+
+gpib-utils version 1.3 - 2007-11-23
+-----------------------------------
 
 * VXI-11 support for devices behind a Ethernet-GPIB gateway such as
-  ICS 8065, or with built-in Ethernet ports such as the Agilent 6000 
+  ICS 8065, or with built-in Ethernet ports such as the Agilent 6000
   series oscilloscopes.
 
 * Added config file: /etc/gpib-utils.conf.  Place device addresses here
@@ -51,7 +50,7 @@ gpib-utils-1.3 Release Notes                                   2007-11-23
 
 * Added support for new devices:
   - a6032 Agilent 6000-series oscilloscopes
-  - dg535 Stanford Research Systems DG535 digital delay/pulse generator 
+  - dg535 Stanford Research Systems DG535 digital delay/pulse generator
   - sr620 Stanford Research Systems SR620 Universal Time Interval Counter
   - ics8065 ICS Electroncs 8065 Ethernet-GPIB Controller
   - hp3488 Hewlett-Packard 3488A Switch/Control Unit
