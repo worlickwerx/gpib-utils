@@ -76,3 +76,6 @@ test/tnumlist.t
 test/tvxi11
 test/*.log
 test/*.trs
+
+# Debian package builds (make deb)
+/debbuild/

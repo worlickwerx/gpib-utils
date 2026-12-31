@@ -1,0 +1,47 @@
+Source: gpib-utils
+Section: electronics
+Priority: optional
+Maintainer: Jim Garlick <garlick.jim@gmail.com>
+Build-Depends: debhelper-compat (= 13), flex, bison, libtirpc-dev,
+ pkgconf | pkg-config, rpcsvc-proto
+Standards-Version: 4.6.2
+Homepage: https://github.com/worlickwerx/gpib-utils
+Rules-Requires-Root: no
+
+Package: gpib-utils
+Architecture: any
+Depends: ${misc:Depends}, ${shlibs:Depends},
+ libvxi11-0 (= ${binary:Version})
+Description: command line utilities for GPIB and VXI-11 instruments
+ Utilities for test and measurement instruments that are on the network
+ (VXI-11), behind a VXI-11/GPIB gateway, or connected to a local GPIB
+ interface supported by linux-gpib:
+ .
+  - ibquery: send commands and queries to any instrument
+  - icsconfig: configure ICS Electronics VXI-11 devices like the 8065
+    Ethernet-GPIB gateway
+  - ics8064: control the ICS Electronics 8064 Ethernet-relay interface
+  - hp3488: control the HP 3488A switch/control unit
+ .
+ Local GPIB interfaces are only supported if libgpib-dev was installed
+ when this package was built.
+
+Package: libvxi11-0
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: VXI-11 instrument control library
+ A client library for the VXI-11 protocol, which is used to control test
+ and measurement instruments over a network.
+
+Package: libvxi11-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, libvxi11-0 (= ${binary:Version}), libtirpc-dev
+Description: VXI-11 instrument control library (development files)
+ A client library for the VXI-11 protocol, which is used to control test
+ and measurement instruments over a network.
+ .
+ This package contains the headers and static library.
