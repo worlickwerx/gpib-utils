@@ -178,7 +178,7 @@ _set_rpc_timeout(vxi11dev_t v)
 }
 
 int
-vxi11_open(vxi11dev_t v, char *name, bool doAbort)
+vxi11_open(vxi11dev_t v, const char *name, bool doAbort)
 {
     char tmpbuf[MAXHOSTNAMELEN];
     char *device, *hostname;
@@ -246,7 +246,7 @@ _timersubms(struct timeval *a, struct timeval *b)
  * If doEndw, set ENDW flag on the last chunk.
  */
 int 
-vxi11_write(vxi11dev_t v, char *buf, int len)
+vxi11_write(vxi11dev_t v, const char *buf, int len)
 {
     long flags = 0;
     unsigned long size, try;
@@ -295,7 +295,7 @@ vxi11_write(vxi11dev_t v, char *buf, int len)
 }
 
 int 
-vxi11_writestr(vxi11dev_t v, char *str)
+vxi11_writestr(vxi11dev_t v, const char *str)
 {
     return vxi11_write(v, str, strlen(str));
 }
@@ -543,7 +543,7 @@ _lookup_err(int err)
 }    
 
 void 
-vxi11_perror(vxi11dev_t v, int err, char *str)
+vxi11_perror(vxi11dev_t v, int err, const char *str)
 {
     char *errstr = vxi11_strerror (v, err);
 

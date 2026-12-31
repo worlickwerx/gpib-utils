@@ -51,7 +51,7 @@ typedef enum { false=0, true=1 } bool;
 static bool vxi11_core_debug = false;
 
 int
-vxi11_open_core_channel(char *host, CLIENT **corep)
+vxi11_open_core_channel(const char *host, CLIENT **corep)
 {
     CLIENT *core;
     int res = VXI11_CORE_CREATE;
@@ -109,7 +109,7 @@ vxi11_close_abrt_channel(CLIENT *abrt)
 
 int
 vxi11_create_link(CLIENT *core, int clientId, bool lockDevice, 
-                  unsigned long lock_timeout, char *device, long *lidp, 
+                  unsigned long lock_timeout, const char *device, long *lidp,
                   unsigned short *abortPortp, unsigned long *maxRecvSizep)
 {
     Create_LinkParms p;
@@ -119,7 +119,7 @@ vxi11_create_link(CLIENT *core, int clientId, bool lockDevice,
     p.clientId = clientId;
     p.lockDevice = lockDevice;
     p.lock_timeout = lock_timeout;
-    p.device = device;
+    p.device = (char *)device;
     if ((r = create_link_1(&p, core))) {
         if (lidp)
             *lidp = r->lid;
@@ -145,7 +145,7 @@ vxi11_create_link(CLIENT *core, int clientId, bool lockDevice,
 int
 vxi11_device_write(CLIENT *core, long lid, long flags,
                    unsigned long io_timeout, unsigned long lock_timeout,
-                   char *data_val, int data_len, unsigned long *sizep)
+                   const char *data_val, int data_len, unsigned long *sizep)
 {
     Device_WriteParms p;
     Device_WriteResp *r;
@@ -155,7 +155,7 @@ vxi11_device_write(CLIENT *core, long lid, long flags,
     p.io_timeout = io_timeout;
     p.lock_timeout = lock_timeout;
     p.flags = flags;
-    p.data.data_val = data_val;
+    p.data.data_val = (char *)data_val;
     p.data.data_len = data_len;
     if ((r = device_write_1(&p, core))) {
         if (sizep)
@@ -374,8 +374,8 @@ vxi11_device_unlock(CLIENT *core, long lid)
 }
 
 int
-vxi11_device_enable_srq(CLIENT *core, long lid, bool enable, char *handle_val,
-                        int handle_len)
+vxi11_device_enable_srq(CLIENT *core, long lid, bool enable,
+                        const char *handle_val, int handle_len)
 {
     Device_EnableSrqParms p;
     Device_Error *r;
@@ -383,7 +383,7 @@ vxi11_device_enable_srq(CLIENT *core, long lid, bool enable, char *handle_val,
 
     p.lid = lid;
     p.enable = enable;
-    p.handle.handle_val = handle_val;
+    p.handle.handle_val = (char *)handle_val;
     p.handle.handle_len = handle_len; /* XXX max 40 */
     if ((r = device_enable_srq_1(&p, core)))
         res = r->error;
@@ -398,7 +398,7 @@ int
 vxi11_device_docmd(CLIENT *core, long lid, long flags, 
                    unsigned long io_timeout, unsigned long lock_timeout,
                    long cmd, int network_order, long datasize, 
-                   char *data_in_val, int data_in_len,
+                   const char *data_in_val, int data_in_len,
                    char **data_out_valp, int *data_out_lenp)
 {
     Device_DocmdParms p;
@@ -412,7 +412,7 @@ vxi11_device_docmd(CLIENT *core, long lid, long flags,
     p.cmd = cmd;
     p.network_order = network_order;
     p.datasize = datasize;
-    p.data_in.data_in_val = data_in_val;
+    p.data_in.data_in_val = (char *)data_in_val;
     p.data_in.data_in_len = data_in_len;
     if ((r = device_docmd_1(&p, core))) {
         if (data_out_valp)

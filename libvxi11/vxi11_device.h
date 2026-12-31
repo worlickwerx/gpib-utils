@@ -44,7 +44,7 @@ void vxi11_destroy(vxi11dev_t v);
  * Returns 0 on success or an error code which can be decoded with
  * vxi11_strerror ().
  */
-int vxi11_open(vxi11dev_t v, char *name, bool doAbort);
+int vxi11_open(vxi11dev_t v, const char *name, bool doAbort);
 
 /* Close an vxi11 device handle previously opened with vxi11_open ().
  * If the handle has an open abort channel, close that too.
@@ -61,12 +61,12 @@ void vxi11_close(vxi11dev_t v);
  * Returns 0 on success or an error code which can be decoded with
  * vxi11_strerror ().
  */
-int vxi11_write(vxi11dev_t v, char *buf, int len);
+int vxi11_write(vxi11dev_t v, const char *buf, int len);
 
 /* Write 'str' (null terminated) to the open vxi11 device handle.
  * Otherwise it is the same as vxi11_write ().
  */
-int vxi11_writestr(vxi11dev_t v, char *str);
+int vxi11_writestr(vxi11dev_t v, const char *str);
 
 /* Read at most 'len' bytes into 'buf' from the open vxi11 device handle.
  * The number of bytes read is returned in 'numreadp'.
@@ -188,7 +188,7 @@ char *vxi11_strerror(vxi11dev_t v, int err);
  *   fprintf(stderr, "%s (%s): %s\n", str, v->vxi11_devname, errstr);
  * This function always succeeds.
  */
-void vxi11_perror(vxi11dev_t v, int err, char *str);
+void vxi11_perror(vxi11dev_t v, int err, const char *str);
 #ifdef __cplusplus
 };
 #endif
