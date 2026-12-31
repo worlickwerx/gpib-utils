@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build binary .debs from the current working tree (uncommitted changes
+# Build a binary .deb from the current working tree (uncommitted changes
 # included) into debbuild/.  Run via "make deb", or directly if the tree
 # has not been configured.
 #
@@ -62,5 +62,4 @@ echo
 for deb in debbuild/*.deb; do echo "debbuild: built $deb"; done
 arch=$(dpkg --print-architecture)
 echo "debbuild: install with: sudo apt install" \
-	"./debbuild/gpib-utils_${version}_$arch.deb" \
-	"./debbuild/libvxi11-0_${version}_$arch.deb"
+	"./debbuild/gpib-utils_${version}_$arch.deb"

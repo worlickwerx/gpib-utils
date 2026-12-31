@@ -8,9 +8,9 @@ but also includes a VXI-11 library and can operate standalone with
 network connected instruments, or traditionally wired instruments
 behind a VXI-11 gateway.
 
-### Building Debian packages
+### Building a Debian package
 
-In a git clone, install the build dependencies, then build packages in
+In a git clone, install the build dependencies, then build a package in
 `debbuild/`:
 
 ```
@@ -20,6 +20,5 @@ scripts/debbuild.sh
 
 `make deb` does the same thing in a tree that has been configured.
 
-The packages are `gpib-utils`, plus the VXI-11 library in `libvxi11-0` and
-`libvxi11-dev`.  To include support for local GPIB interfaces, install
-`libgpib-dev` before building.
+To include support for local GPIB interfaces, install `libgpib-dev` before
+building.
