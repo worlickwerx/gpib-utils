@@ -23,6 +23,10 @@
 #include <stdbool.h>
 #include <rpc/rpc.h>
 
+/* These functions are not thread safe.  Channels opened to the same host share
+ * one connection.
+ */
+
 /* All functions return: 0 on success, <0 on RPC error, >0 on VXI-11 error */
 #define VXI11_ABRT_CREATE   (-4)
 #define VXI11_CORE_CREATE   (-3)

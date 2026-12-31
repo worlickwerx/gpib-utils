@@ -26,6 +26,14 @@
 extern "C" {
 #endif
 
+/* Errors returned by these functions are defined in vxi11.h (greater than
+ * zero) and vxi11_core.h (less than zero).
+ *
+ * This library is not thread safe.  Handles that refer to the same host share
+ * one connection, so calls must be serialized even if each thread has its
+ * own handle.
+ */
+
 typedef struct vxi11_device_struct *vxi11dev_t;
 
 /* Create a vxi11 device handle.
