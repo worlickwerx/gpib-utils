@@ -112,4 +112,4 @@ model=8064
 .br
 ~/.gpib-utils.conf
 .SH "SEE ALSO"
-\fBhttp://github.com/garlick/gpib-utils\fR
+\fBhttps://github.com/worlickwerx/gpib-utils\fR
