@@ -10,8 +10,7 @@ Rules-Requires-Root: no
 
 Package: gpib-utils
 Architecture: any
-Depends: ${misc:Depends}, ${shlibs:Depends},
- libvxi11-0 (= ${binary:Version})
+Depends: ${misc:Depends}, ${shlibs:Depends}
 Description: command line utilities for GPIB and VXI-11 instruments
  Utilities for test and measurement instruments that are on the network
  (VXI-11), behind a VXI-11/GPIB gateway, or connected to a local GPIB
@@ -25,23 +24,3 @@ Description: command line utilities for GPIB and VXI-11 instruments
  .
  Local GPIB interfaces are only supported if libgpib-dev was installed
  when this package was built.
-
-Package: libvxi11-0
-Section: libs
-Architecture: any
-Multi-Arch: same
-Depends: ${misc:Depends}, ${shlibs:Depends}
-Description: VXI-11 instrument control library
- A client library for the VXI-11 protocol, which is used to control test
- and measurement instruments over a network.
-
-Package: libvxi11-dev
-Section: libdevel
-Architecture: any
-Multi-Arch: same
-Depends: ${misc:Depends}, libvxi11-0 (= ${binary:Version}), libtirpc-dev
-Description: VXI-11 instrument control library (development files)
- A client library for the VXI-11 protocol, which is used to control test
- and measurement instruments over a network.
- .
- This package contains the headers and static library.

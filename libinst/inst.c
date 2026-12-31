@@ -845,7 +845,7 @@ _init_vxi(const char *name, spollfun_t sf, unsigned long retry)
     gd->vxi11_handle = vxi11_create();
 
     //vxi11_set_device_debug(true);
-    err = vxi11_open(gd->vxi11_handle, (char *)name, false);
+    err = vxi11_open(gd->vxi11_handle, name, false);
     if (err) {
         vxi11_perror(gd->vxi11_handle, err, prog);
         vxi11_destroy(gd->vxi11_handle);

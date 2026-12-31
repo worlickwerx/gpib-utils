@@ -97,7 +97,7 @@ main(int argc, char *argv[])
 
     cf = cf_create_default ();
     if (!cf) {
-        fprintf (stderr, "Unable to parse config file\n");
+        fprintf (stderr, "Unable to read a config file, see gpib-utils.conf(5)\n");
         exit (1);
     }
     if (!name) {

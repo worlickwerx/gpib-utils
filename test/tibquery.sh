@@ -127,6 +127,17 @@ is "unknown attribute is an error" \
 out=$(printf '[dut]\nflags=reos,foo\n' | with_config | head -1)
 is "unknown flag is an error" "Unknown flag in config file 'foo'" "$out"
 
+# A config file in the default location would be used instead, if there is one.
+if ! test -f ~/.gpib-utils.conf; then
+	out=$(GPIB_UTILS_CONF=/nonexistent $IBQUERY 2>&1); rc=$?
+	case "$out" in
+	"Unable"*)
+		is "missing config file is an error" \
+"1:Unable to read a config file, see gpib-utils.conf(5)" "$rc:$out"
+		;;
+	esac
+fi
+
 out=$($IBQUERY nosuch '*IDN?' 2>&1); rc=$?
 is "unknown instrument fails" \
 	"1:No instrument named nosuch is configured" "$rc:$out"

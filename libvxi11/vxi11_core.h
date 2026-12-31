@@ -20,6 +20,13 @@
    along with gpib-utils; if not, write to the Free Software Foundation, 
    Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA */
 
+#include <stdbool.h>
+#include <rpc/rpc.h>
+
+/* These functions are not thread safe.  Channels opened to the same host share
+ * one connection.
+ */
+
 /* All functions return: 0 on success, <0 on RPC error, >0 on VXI-11 error */
 #define VXI11_ABRT_CREATE   (-4)
 #define VXI11_CORE_CREATE   (-3)
@@ -34,7 +41,7 @@ extern "C" {
  * You will probably want to call vxi11_create_link() next.
  * Be sure to close with vxi11_close_core_channel().
  */
-int vxi11_open_core_channel(char *host, CLIENT **corep);
+int vxi11_open_core_channel(const char *host, CLIENT **corep);
 
 /* Close core channel opened with vxi11_open_core_channel().
  */
@@ -67,7 +74,7 @@ void vxi11_close_abrt_channel(CLIENT *abrt);
  * in one vxi11_device_write() call is returned in 'maxRecvSizep' if non-NULL.
  */
 int vxi11_create_link(CLIENT *core, int clientId, bool lockDevice, 
-                  unsigned long lock_timeout, char *device, long *lidp, 
+                  unsigned long lock_timeout, const char *device, long *lidp,
                   unsigned short *abortPortp, unsigned long *maxRecvSizep);
 
 /* Write to device identified by 'core' channel handle and lid.  
@@ -86,7 +93,7 @@ int vxi11_create_link(CLIENT *core, int clientId, bool lockDevice,
  */
 int vxi11_device_write(CLIENT *core, long lid, long flags, 
                    unsigned long io_timeout, unsigned long lock_timeout,
-                   char *data_val, int data_len, unsigned long *sizep);
+                   const char *data_val, int data_len, unsigned long *sizep);
 
 /* Read from device identified by 'core' channel handle and lid.
  * Wait up to 'io_timeout' milliseconds for the I/O to complete.  
@@ -162,12 +169,12 @@ int vxi11_device_lock(CLIENT *core, long lid, long flags,
 int vxi11_device_unlock(CLIENT *core, long lid);
 
 int vxi11_device_enable_srq(CLIENT *core, long lid, bool enable, 
-                        char *handle_val, int handle_len);
+                        const char *handle_val, int handle_len);
 
 int vxi11_device_docmd(CLIENT *core, long lid, long flags, 
                    unsigned long io_timeout, unsigned long lock_timeout,
                    long cmd, int network_order, long datasize, 
-                   char *data_in_val, int data_in_len,
+                   const char *data_in_val, int data_in_len,
                    char **data_out_valp, int *data_out_lenp);
 
 int vxi11_destroy_link(CLIENT *core, long lid);

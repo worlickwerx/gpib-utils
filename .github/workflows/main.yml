@@ -67,7 +67,8 @@ jobs:
       - name: install
         run: |
           apt-get install -y ./debbuild/*.deb
-          ibquery
+          printf '[scope]\naddress=scope:inst0\n' >test.conf
+          GPIB_UTILS_CONF=$PWD/test.conf ibquery
       - uses: actions/upload-artifact@v7
         with:
           name: debs

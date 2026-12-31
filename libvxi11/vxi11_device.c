@@ -59,8 +59,6 @@ typedef enum { false=0, true=1 } bool;
 #define VXI11_MAGIC             0x343422aa
 #define VXI11_NOLID             (-1)
 
-static bool vxi11_device_debug = false;
-
 struct vxi11_device_struct {
     int             vxi11_magic;
     char            vxi11_devname[MAXHOSTNAMELEN];
@@ -178,7 +176,7 @@ _set_rpc_timeout(vxi11dev_t v)
 }
 
 int
-vxi11_open(vxi11dev_t v, char *name, bool doAbort)
+vxi11_open(vxi11dev_t v, const char *name, bool doAbort)
 {
     char tmpbuf[MAXHOSTNAMELEN];
     char *device, *hostname;
@@ -246,7 +244,7 @@ _timersubms(struct timeval *a, struct timeval *b)
  * If doEndw, set ENDW flag on the last chunk.
  */
 int 
-vxi11_write(vxi11dev_t v, char *buf, int len)
+vxi11_write(vxi11dev_t v, const char *buf, int len)
 {
     long flags = 0;
     unsigned long size, try;
@@ -295,7 +293,7 @@ vxi11_write(vxi11dev_t v, char *buf, int len)
 }
 
 int 
-vxi11_writestr(vxi11dev_t v, char *str)
+vxi11_writestr(vxi11dev_t v, const char *str)
 {
     return vxi11_write(v, str, strlen(str));
 }
@@ -524,7 +522,6 @@ vxi11_set_endw(vxi11dev_t v, bool doEndw)
 void vxi11_set_device_debug(bool doDebug)
 {
     vxi11_set_core_debug(doDebug);
-    vxi11_device_debug = doDebug;
 }
 
 static char *
@@ -543,7 +540,7 @@ _lookup_err(int err)
 }    
 
 void 
-vxi11_perror(vxi11dev_t v, int err, char *str)
+vxi11_perror(vxi11dev_t v, int err, const char *str)
 {
     char *errstr = vxi11_strerror (v, err);
 

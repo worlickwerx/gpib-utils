@@ -160,7 +160,7 @@ syserr:
 }
 
 CLIENT *
-clnt_create_simple(char *host, u_long prog, u_long vers)
+clnt_create_simple(const char *host, u_long prog, u_long vers)
 {
     struct addrinfo hints, *res;
     struct sockaddr_in addr;
@@ -193,7 +193,7 @@ clnt_create_simple(char *host, u_long prog, u_long vers)
 }
 
 CLIENT *
-clnt_create_cached(char *host, u_long prog, u_long vers)
+clnt_create_cached(const char *host, u_long prog, u_long vers)
 {
     CLIENT *clnt;
     struct clnt_cache_struct *cp, *new;
