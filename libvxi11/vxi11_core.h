@@ -20,6 +20,9 @@
    along with gpib-utils; if not, write to the Free Software Foundation, 
    Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA */
 
+#include <stdbool.h>
+#include <rpc/rpc.h>
+
 /* All functions return: 0 on success, <0 on RPC error, >0 on VXI-11 error */
 #define VXI11_ABRT_CREATE   (-4)
 #define VXI11_CORE_CREATE   (-3)
